@@ -1,3 +1,17 @@
+# Lunacy x86
+
+**A fork of [Lunacy](https://github.com/webOSArchive/Lunacy), codepoet's project for the webOS
+Archive, made to be the whole user interface of an x86 Android device:** the home screen,
+status bar, notifications, settings and developer tools of a BlissOS (Android-x86) ROM, so the
+device looks, runs and feels like webOS. It is built as a privileged system app; the ROM layer
+that installs it is a separate repository (`lunacy-rom`, `vendor/lunacy`).
+
+Lunacy is Apache 2.0, and so is this fork; its LICENSE and NOTICE are kept. Changes that suit
+Lunacy on every Android device may still be offered upstream. Most changes here are for the
+ROM and stay here. The rest of this README is upstream's, describing Lunacy itself.
+
+---
+
 # Lunacy
 
 **Run legacy webOS apps on modern Android phones and tablets, inside a shell that looks and
