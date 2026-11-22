@@ -14,6 +14,8 @@ Workbench/android/local.properties
 
 # Local-only assets: frameworks and apps under review, populated by AndroidLuna/fetch-assets.sh
 AndroidLuna/local-assets/
+AndroidLuna/local-assets-arm64/
+AndroidLuna/local-assets-x86_64/
 AndroidLuna/local-test-apps/
 AndroidLuna/local-jni/
 # Build trees of tools/build-pdk.sh and tools/build-busybox.sh (sysroots, sources, objects)

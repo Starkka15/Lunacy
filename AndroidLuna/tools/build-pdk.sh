@@ -18,6 +18,9 @@ WORK=$HERE/local-build/pdk
 OUT=$HERE/local-assets/pdk
 JNI=$HERE/local-jni/armeabi-v7a
 JNI64=$HERE/local-jni/arm64-v8a
+# x86_64 (Android-x86, the Lunacy ROM): the shell-side GL, the exec preload and qemu; never the
+# loader, so a PDK app there always runs under qemu (PdkRuntime.loader).
+JNIX64=$HERE/local-jni/x86_64
 SRC=$HERE/../LunaRuntimes/pdk
 DEBIAN=https://deb.debian.org/debian
 SDL_VER=1.2.15
@@ -326,7 +329,7 @@ python3 "$SRC/libgles/gen_gles2.py" server "$PDK_INC/GLES2/gl2.h" "$PDK_INC/GLES
 # Each client library binds its own lunacy_gl_* (-Bsymbolic above): an apkenv port loads both.
 # libEGL: the TouchPad's EGL as a PDK app saw it, over SDL's one context (Docs/pdk.md, "EGL").
 $CC -O2 -shared -fPIC -Wl,-soname,libEGL.so "$SRC/libegl/egl.c" -o "$OUT/lib/libEGL.so" -ldl
-for abi in armeabi-v7a:armv7a-linux-androideabi21 arm64-v8a:aarch64-linux-android21; do
+for abi in armeabi-v7a:armv7a-linux-androideabi21 arm64-v8a:aarch64-linux-android21 x86_64:x86_64-linux-android21; do
   mkdir -p "$HERE/local-jni/${abi%%:*}"
   "$BIN/clang" --target="${abi##*:}" -O2 -g -shared -fPIC -Wl,-soname,liblunacygl.so -I. -I"$SRC/libgles" "$SRC/libgles/gl_server.c" \
     -lEGL -lGLESv1_CM -landroid -llog -lm -o "$HERE/local-jni/${abi%%:*}/liblunacygl.so"
@@ -340,8 +343,8 @@ done
 "$BIN/clang" --target=armv7a-linux-androideabi21 -O2 "$SRC/enosys/enosys.c" -o "$HERE/local-jni/armeabi-v7a/libenosys.so"
 mkdir -p "$JNI64"; cp "$HERE/local-jni/armeabi-v7a/libenosys.so" "$JNI64/libenosys.so"
 # libexecpdk: the preload in busybox's sh that runs a start script's webOS binary through the
-# loader or qemu (Docs/pdk.md, "Start scripts"); bionic, for both ABIs.
-for abi in armeabi-v7a:armv7a-linux-androideabi21 arm64-v8a:aarch64-linux-android21; do
+# loader or qemu (Docs/pdk.md, "Start scripts"); bionic, for every ABI.
+for abi in armeabi-v7a:armv7a-linux-androideabi21 arm64-v8a:aarch64-linux-android21 x86_64:x86_64-linux-android21; do
   "$BIN/clang" --target="${abi##*:}" -O2 -shared -fPIC -Wl,-soname,libexecpdk.so "$SRC/execpdk/execpdk.c" -ldl \
     -o "$HERE/local-jni/${abi%%:*}/libexecpdk.so"
 done
@@ -432,10 +435,16 @@ cp $WORK/sysroot/lib/ld-linux.so.3 "$OUT/lib/ld-linux.so.3"
 # 2026-10-02). It is exec'd, so it lives with the native libraries; the libraries it needs
 # (glib, pixman, gnutls and theirs) are assets, extracted with the runtime and found through
 # LD_LIBRARY_PATH. qemu is GPL 2, glib and gnutls LGPL; sources are at packages.termux.dev.
+# One per 64-bit flavour, since qemu and its libraries are native code for the device's CPU:
+# Termux's aarch64 build for arm64 and its x86_64 build for x86_64 (Android-x86, the Lunacy
+# ROM). The libraries go in the flavour's own asset root (local-assets-<flavour>/pdk/qemu-lib,
+# build.gradle.kts), so each APK carries only its own.
 TERMUX=https://packages.termux.dev/apt/termux-main
-mkdir -p termux "$OUT/qemu-lib"
-if [ ! -f termux/Packages ]; then get $TERMUX/dists/stable/main/binary-aarch64/Packages termux/Packages; fi
-python3 - "$WORK/termux" "$TERMUX" "$OUT/qemu-lib" "$JNI64/libqemu-arm.so" <<'PY'
+for q in aarch64:$JNI64:$HERE/local-assets-arm64 x86_64:$JNIX64:$HERE/local-assets-x86_64; do
+QARCH=${q%%:*}; QREST=${q#*:}; QJNI=${QREST%%:*}; QLIB=${QREST#*:}/pdk/qemu-lib
+rm -rf "$QLIB"; mkdir -p "termux/$QARCH" "$QLIB" "$QJNI"
+if [ ! -f termux/$QARCH/Packages ]; then get $TERMUX/dists/stable/main/binary-$QARCH/Packages termux/$QARCH/Packages; fi
+python3 - "$WORK/termux/$QARCH" "$TERMUX" "$QLIB" "$QJNI/libqemu-arm.so" <<'PY'
 import sys, os, re, subprocess, shutil, hashlib
 work, base, outlib, outqemu = sys.argv[1:5]
 pk = {}; cur = None
@@ -483,7 +492,8 @@ while todo:
 open(os.path.join(outlib, 'VERSION'), 'w').write(pk['qemu-user-arm']['Version'] + '\n')
 print('qemu', pk['qemu-user-arm']['Version'], 'with', len(have), 'libraries')
 PY
-QEMU_VER=$(cat "$OUT/qemu-lib/VERSION")
+done
+QEMU_VER=$(cat "$HERE/local-assets-arm64/pdk/qemu-lib/VERSION")
 cat > "$OUT/NOTICE" <<EOF
 The PDK runtime (Docs/pdk.md), built by tools/build-pdk.sh:
 - ld-linux.so.3 (as libld-linux.so), libc, libm, libdl, libpthread, librt, libnsl, libresolv, libutil: GNU C Library
@@ -516,12 +526,12 @@ The PDK runtime (Docs/pdk.md), built by tools/build-pdk.sh:
   LICENSE.openssl), the device's own build as Palm's PDK ships it (device/lib). This product
   includes software developed by the OpenSSL Project for use in the OpenSSL Toolkit
   (http://www.openssl.org/), and cryptographic software written by Eric Young.
-- libqemu-arm.so (64-bit builds only): QEMU $QEMU_VER user-mode emulator for 32-bit ARM
+- libqemu-arm.so (64-bit builds only, ARM and x86_64): QEMU $QEMU_VER user-mode emulator for 32-bit ARM
   (GPL 2), Termux's build for Android, with the libraries it loads in qemu-lib/ (glib
   LGPL 2.1, pixman MIT, gnutls LGPL 2.1, nettle LGPL, gmp LGPL, libffi MIT, pcre2 BSD,
   libiconv LGPL, libidn2 LGPL, libunistring LGPL, libtasn1 LGPL, p11-kit BSD, elfutils
   LGPL, xz LGPL, zstd BSD, bzip2 BSD, Termux's libandroid-* MIT), from packages.termux.dev.
 Sources: https://deb.debian.org/debian/pool/main/ and https://www.libsdl.org/release/.
 EOF
-ls -la "$OUT/lib" "$JNI/libld-linux.so" "$JNI64/libqemu-arm.so"
+ls -la "$OUT/lib" "$JNI/libld-linux.so" "$JNI64/libqemu-arm.so" "$JNIX64/libqemu-arm.so"
 echo "pdk runtime built"

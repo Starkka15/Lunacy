@@ -178,10 +178,11 @@ NDK=${ANDROID_NDK:-$HOME/Android/Sdk/ndk/android-ndk-r28c}
 TC=$NDK/toolchains/llvm/prebuilt/linux-x86_64
 [ -x $TC/bin/clang++ ] || { echo "fetch-assets: no NDK at $NDK (set ANDROID_NDK; BUILDING.md)" >&2; exit 1; }
 rm -rf local-jni
-for ABI in armeabi-v7a arm64-v8a; do
+for ABI in armeabi-v7a arm64-v8a x86_64; do
     case $ABI in
         armeabi-v7a) CXX=armv7a-linux-androideabi21-clang++; SYS=arm-linux-androideabi ;;
         arm64-v8a)   CXX=aarch64-linux-android21-clang++;    SYS=aarch64-linux-android ;;
+        x86_64)      CXX=x86_64-linux-android21-clang++;     SYS=x86_64-linux-android ;;
     esac
     NM=$V/nodejs-mobile/v0.3.3/bin/$ABI
     if [ $ABI = arm64-v8a ]; then
@@ -586,7 +587,7 @@ NOTICE
 BBO=local-build/busybox/out
 [ -f $BBO/BUILT ] || NDK=$NDK sh tools/build-busybox.sh ||
     { echo "fetch-assets: tools/build-busybox.sh failed" >&2; exit 1; }
-for ABI in armeabi-v7a arm64-v8a; do cp $BBO/$ABI/libbusybox.so local-jni/$ABI/; done
+for ABI in armeabi-v7a arm64-v8a x86_64; do cp $BBO/$ABI/libbusybox.so local-jni/$ABI/; done
 echo "fetch-assets: busybox: $(cat $BBO/BUILT)"
 cat > $L/rootfs/NOTICE.busybox <<'NOTICE'
 busybox 1.37.0 (libbusybox.so in the APK), GPL-2.0, built from the unmodified source

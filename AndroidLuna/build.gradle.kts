@@ -78,7 +78,17 @@ android {
         // later, so the Android 5 devices run as they did at 24.
         create("arm32") { dimension = "abi"; ndk { abiFilters += "armeabi-v7a" }; targetSdk = 28 }
         create("arm64") { dimension = "abi"; ndk { abiFilters += "arm64-v8a" }; targetSdk = 28 }
+        // x86_64 (AndroidLuna-x86_64-debug.apk) is for Android-x86 (BlissOS), the Lunacy ROM's
+        // base. Its native code is x86_64; a PDK app's ARM binary always runs under qemu there
+        // (no libld-linux.so in this build, so PdkRuntime never takes the native path, even
+        // where a native bridge makes the device list ARM among its ABIs). 28 as above.
+        create("x86_64") { dimension = "abi"; ndk { abiFilters += "x86_64" }; targetSdk = 28 }
     }
+    // qemu's own libraries (pdk/qemu-lib) are native code for the device's CPU, so each 64-bit
+    // flavour carries its own: local-assets-arm64/ and local-assets-x86_64/, laid out like
+    // local-assets/. The 32-bit build runs PDK apps natively and needs none.
+    sourceSets["arm64"].assets.srcDirs("local-assets-arm64")
+    sourceSets["x86_64"].assets.srcDirs("local-assets-x86_64")
 }
 
 /** Copies ../CoreApps into a generated asset root as apps/, following its symlinks. */

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds Lunacy's APKs into out/, the same way every time.
 #
-#   ./build.sh debug     the shell (arm32 + arm64) and the keyboard, debug-signed
+#   ./build.sh debug     the shell (arm32, arm64, x86_64) and the keyboard, debug-signed
 #   ./build.sh release   the same, signed with codepoet's key, from a clean committed tree
 #   ./build.sh publish   a significant release, ready to upload: release, then debug, then the
 #                        source of the GPL programs the APKs ship (gather-gpl-sources.py),
@@ -90,7 +90,7 @@ gradle=(./gradlew --no-daemon --no-build-cache --console=plain)
 
 # Last build's APKs of this type go first, so nothing stale is left in out/ to be mistaken
 # for this build's.
-expected=(AndroidLuna-arm32-$type.apk AndroidLuna-arm64-$type.apk LunaKeyboard-$type.apk)
+expected=(AndroidLuna-arm32-$type.apk AndroidLuna-arm64-$type.apk AndroidLuna-x86_64-$type.apk LunaKeyboard-$type.apk)
 for f in "${expected[@]}"; do rm -f "out/$f"; done
 # A release's GPL source belongs to the APKs it was gathered with; a new release drops it.
 [ "$type" = release ] && rm -f out/*-gpl-sources.tar

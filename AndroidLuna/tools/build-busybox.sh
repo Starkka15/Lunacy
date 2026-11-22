@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds Lunacy's busybox for both ABIs, against Android's own libc (bionic), into
+# Builds Lunacy's busybox for every ABI (32- and 64-bit ARM, x86_64), against Android's own libc (bionic), into
 # local-build/busybox/out/<abi>/libbusybox.so (gitignored). fetch-assets.sh runs this when
 # there is no build yet and copies the result into local-jni, which it empties on every run.
 #
@@ -17,7 +17,7 @@
 # stand-in, WebosRoot.installTools), and ash is the shell, not hush.
 #
 # Needs: the NDK's clang (r28c), curl. The 32-bit build targets API 21 (Lunacy's minSdk),
-# the 64-bit API 28 (the arm64 flavour's target).
+# the 64-bit ones API 28 (the arm64 and x86_64 flavours' target).
 set -e
 HERE=$(cd "$(dirname "$0")/.." && pwd)
 NDK=${NDK:-${ANDROID_NDK:-$HOME/Android/Sdk/ndk/android-ndk-r28c}}
@@ -97,6 +97,11 @@ PY
 configure build64
 mkdir -p "$WORK/out/arm64-v8a"
 build build64 aarch64-linux-android28 "$WORK/out/arm64-v8a/libbusybox.so"
+
+# x86_64, for Android-x86 (the Lunacy ROM): the 64-bit ARM configuration, built for Intel.
+configure buildx64
+mkdir -p "$WORK/out/x86_64"
+build buildx64 x86_64-linux-android28 "$WORK/out/x86_64/libbusybox.so"
 
 # API 21's bionic has no fseeko (fseek does; nothing here seeks past 2 GB), sigtimedwait
 # (init and mdev), getlogin_r (logname only), syncfs (sync -f only), sethostname, getrandom
