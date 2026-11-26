@@ -22,11 +22,14 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
-/** A card: one app window, laid out at its maximized size and scaled down in the card view. */
+/**
+ * A card: one app window, laid out at its maximized size and scaled down in the card view.
+ * Its [content] is a webOS app's page ([window]), or in Lunacy x86 an Android task ([task]).
+ */
 @SuppressLint("ViewConstructor")
 class Card(
     context: Context,
-    window: AppWindow,
+    content: View,
     cornerRadius: Float,
     /**
      * The size the page is given, in device pixels, when it isn't the whole card: webOS's
@@ -44,9 +47,13 @@ class Card(
     private val title: String = "",
 ) : FrameLayout(context) {
     private val emulated = emulatedSize != null
-    /** The page in the card. A placeholder card's is the app's headless root until [attach]. */
-    var window: AppWindow = window
+    /** What the card shows: a webOS page, or an Android task's picture. */
+    var content: View = content
         private set
+    /** The page in the card, if it is a webOS app's. A placeholder card's is the app's headless root until [attach]. */
+    val window: AppWindow? get() = content as? AppWindow
+    /** The Android task in the card, if it is one's (Lunacy x86). */
+    val task: AndroidTaskView? get() = content as? AndroidTaskView
     /**
      * A card shown for a headless app's launch, its splash up, waiting for the app's first card
      * window (ShellActivity.launch): the root behind the splash isn't the app's card, so its
@@ -56,11 +63,11 @@ class Card(
 
     /** The app's first card window arrives: it takes the headless root's place behind the splash, and the root is handed back. */
     fun attach(w: AppWindow): AppWindow {
-        val old = window
+        val old = content as AppWindow
         val i = indexOfChild(old)
         val lp = old.layoutParams
         removeView(old)
-        window = w
+        content = w
         addView(w, i, lp)
         w.scaleX = old.scaleX; w.scaleY = old.scaleY
         awaitingWindow = false
@@ -71,10 +78,10 @@ class Card(
      * Takes the page out of the card, for a card of the rebuilt shell's to hold
      * (ShellActivity.reshell): the page runs on, and only its frame is drawn again.
      */
-    fun release(): AppWindow {
-        removeView(window)
-        window.scaleX = 1f; window.scaleY = 1f
-        return window
+    fun release(): View {
+        removeView(content)
+        content.scaleX = 1f; content.scaleY = 1f
+        return content
     }
 
     /** What a tap on an emulated card's chrome asks for. */
@@ -102,8 +109,8 @@ class Card(
      * little card; maximized it is its own size.
      */
     fun setPageScale(k: Float) {
-        if (window.scaleX == k) return
-        window.scaleX = k; window.scaleY = k
+        if (content.scaleX == k) return
+        content.scaleX = k; content.scaleY = k
         splash?.let { it.scaleX = k; it.scaleY = k }
         invalidate()
     }
@@ -144,11 +151,12 @@ class Card(
 
     /** The page as drawn, its scale included. */
     private fun pageRect(): RectF {
-        val k = window.scaleX
-        val cx = (window.left + window.right) / 2f; val cy = (window.top + window.bottom) / 2f
-        return RectF(cx - window.width * k / 2, cy - window.height * k / 2, cx + window.width * k / 2, cy + window.height * k / 2)
+        val v = content
+        val k = v.scaleX
+        val cx = (v.left + v.right) / 2f; val cy = (v.top + v.bottom) / 2f
+        return RectF(cx - v.width * k / 2, cy - v.height * k / 2, cx + v.width * k / 2, cy + v.height * k / 2)
     }
-    private val chromeFullScreen get() = window.fullScreen
+    private val chromeFullScreen get() = window?.fullScreen ?: false
     private fun titleRect(): RectF? {
         val l = luna ?: return null
         val p = pageRect()
@@ -175,7 +183,7 @@ class Card(
         // drawRoundedCorners: wm-corner-*.png over the page's corners, scaled with it (none in
         // full screen).
         if (!chromeFullScreen) {
-            val k = window.scaleX; val s = l.px(24f) * k
+            val k = content.scaleX; val s = l.px(24f) * k
             l.image("wm-corner-top-left.png")?.let { c.drawBitmap(it, null, RectF(p.left, p.top, p.left + s, p.top + s), null) }
             l.image("wm-corner-top-right.png")?.let { c.drawBitmap(it, null, RectF(p.right - s, p.top, p.right, p.top + s), null) }
             l.image("wm-corner-bottom-left.png")?.let { c.drawBitmap(it, null, RectF(p.left, p.bottom - s, p.left + s, p.bottom), null) }
@@ -275,19 +283,19 @@ class Card(
 
     init {
         if (emulatedSize == null) {
-            addView(window, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+            addView(content, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         } else {
             // Centred in the card, which already begins below the status bar - the reference
             // device puts the page at x 224, y 300 of its 768 x 1024 screen, which is centred
             // in what is left once the 28 px status bar is taken off.
-            addView(window, LayoutParams(emulatedSize.first, emulatedSize.second, android.view.Gravity.CENTER))
+            addView(content, LayoutParams(emulatedSize.first, emulatedSize.second, android.view.Gravity.CENTER))
             // The tablet's screen around the phone, as the device draws it.
             setBackgroundColor(android.graphics.Color.BLACK)
         }
         // Over the page, and the same size as it, so an emulated card's placeholder sits in
         // the phone rather than across the whole card.
-        splash?.let { addView(it, LayoutParams(window.layoutParams.width, window.layoutParams.height,
-            (window.layoutParams as LayoutParams).gravity)) }
+        splash?.let { addView(it, LayoutParams(content.layoutParams.width, content.layoutParams.height,
+            (content.layoutParams as LayoutParams).gravity)) }
         // The splash draws past its bounds (CardSplash.onDraw); the outline below is the clip.
         clipChildren = false
         outlineProvider = object : ViewOutlineProvider() {
@@ -589,7 +597,7 @@ class CardLayer(context: Context, private val luna: Luna, private val listener: 
             c.translationX = cx(c) - (c.left + c.width / 2f)
             c.translationY = c.cy - (c.top + c.height / 2f) + c.lift
             c.alpha = c.fade
-            if (c.window.emulated) c.setPageScale(if (c.chromeShown) 1f else max(1f, 2f - c.scale))
+            if (c.window?.emulated == true) c.setPageScale(if (c.chromeShown) 1f else max(1f, 2f - c.scale))
             c.invalidateOutline()
         }
         invalidate()

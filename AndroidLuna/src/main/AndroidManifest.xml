@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <!-- Before Android 8, how a webOS app is pinned to Android's own home screen
          (shell/HomeScreenPins.kt). A normal permission. -->
     <uses-permission android:name="com.android.launcher.permission.INSTALL_SHORTCUT" />
@@ -30,6 +31,21 @@
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <!-- A second shell brings the first one's task to the front (ShellActivity.takeOver). -->
     <uses-permission android:name="android.permission.REORDER_TASKS" />
+    <!-- Lunacy x86, in the Lunacy ROM (platform-signed): the bar is the system status bar
+         window (SystemBarWindow), and Android's notification shade and heads-up popups are off.
+         An ordinary install isn't granted these and keeps the bar in the shell. -->
+    <uses-permission android:name="android.permission.STATUS_BAR_SERVICE"
+        tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.STATUS_BAR"
+        tools:ignore="ProtectedPermissions" />
+    <!-- Lunacy x86, in the ROM: Android's apps as cards (shell/AndroidTasks.kt). Every app's
+         tasks (GET_TASKS, honoured for a privileged app), a task's picture and closing one;
+         the platform signature grants the last two. Elsewhere there are no Android cards. -->
+    <uses-permission android:name="android.permission.GET_TASKS" />
+    <uses-permission android:name="android.permission.READ_FRAME_BUFFER"
+        tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.REMOVE_TASKS"
+        tools:ignore="ProtectedPermissions" />
     <!-- The status bar's Bluetooth icon: whether the adapter is on and connected. -->
     <uses-permission android:name="android.permission.BLUETOOTH" />
     <!-- The system menu's drawers turn Wi-Fi and Bluetooth on and off and join a known

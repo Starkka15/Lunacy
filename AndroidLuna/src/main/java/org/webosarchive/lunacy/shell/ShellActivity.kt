@@ -161,6 +161,8 @@ class ShellActivity : Activity(), WindowHost {
     private var backgroundWork: BackgroundWork? = null
     override fun onStart() {
         super.onStart(); started = true; sleepWake.check("shell")
+        // Back from another app: Lunacy x86's Android cards catch up (ShellChrome.uncovered).
+        if (covered && ::chrome.isInitialized) chrome.uncovered()
         backgroundWork?.check()
         coveredCard?.let { w -> if (cards.maximized?.window == w) w.setStageActive(true) }
         coveredCard = null

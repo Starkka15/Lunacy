@@ -49,11 +49,12 @@ class NotificationHost(private val activity: Activity, private val host: Host) {
     /**
      * Builds the notifications' views with the shell's: the tablet's drop-down in [root], a
      * phone's area along the bottom of [screen], which [root] gives way to, and [popups], the
-     * bar's alert layer.
+     * bar's alert layer. The drop-down goes in [bar], where the status bar is: the shell's
+     * root, or the system status bar window in the Lunacy ROM (SystemBarWindow).
      */
-    fun build(screen: FrameLayout, root: FrameLayout, popups: PopupLayer) {
+    fun build(screen: FrameLayout, root: FrameLayout, popups: PopupLayer, bar: FrameLayout = root) {
         val menu = DashboardMenu(activity, host.luna) { w -> notifications.removeDashboard(w); host.closeWindow(w) }
-        root.addView(menu, FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT).apply {
+        bar.addView(menu, FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT).apply {
             topMargin = host.luna.px(StatusBar.HEIGHT); gravity = android.view.Gravity.TOP or android.view.Gravity.START
         })
         // A phone's are the Pre3's, in an area along the bottom that the shell's root gives way
@@ -75,6 +76,9 @@ class NotificationHost(private val activity: Activity, private val host: Host) {
     }
 
     fun clearLight() = notificationLight.clear()
+
+    /** Whether a popup alert is up (the bar's window is the whole screen while one is). */
+    val popupsShowing: Boolean get() = ::notifications.isInitialized && notifications.popups.showing
 
     /**
      * An icon from an app's origin (a dashboard's `icon`, a banner's), else the app's mini

@@ -346,7 +346,7 @@ class ExhibitionController(private val activity: Activity, private val host: Hos
             exhibitionApp = host.dockMode.defaultApp()
             // The dock covers the card view, which goes on underneath, untouched.
             host.cards.visibility = View.INVISIBLE
-            host.cards.cards.forEach { it.window.setStageActive(false) }
+            host.cards.cards.forEach { it.window?.setStageActive(false) }
             val app = exhibitionApp
             // Black until the app's window opens, as the dock was.
             dockLayer.visibility = View.VISIBLE

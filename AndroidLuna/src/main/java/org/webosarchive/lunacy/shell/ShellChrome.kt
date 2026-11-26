@@ -86,6 +86,12 @@ class ShellChrome(
 
     lateinit var statusBar: StatusBar
         private set
+    /** Lunacy x86: Android's apps as cards (AndroidCards). */
+    private val androidCards = AndroidCards(activity, object : AndroidCards.Host {
+        override val cardHost get() = this@ShellChrome.cardHost
+        override val statusBar get() = this@ShellChrome.statusBar
+        override val luna get() = this@ShellChrome.luna
+    })
     private lateinit var justType: JustType
     private lateinit var justTypePanel: JustTypePanel
     private lateinit var quickLaunch: QuickLaunch
@@ -253,13 +259,37 @@ class ShellChrome(
         val popups = PopupLayer(activity, luna)
         root.addView(exhibitions.buildDock(), FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
 
-        root.addView(popups, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT).apply { topMargin = luna.px(StatusBar.HEIGHT) })
-        menuScrim = View(activity).apply {
+        // Lunacy x86: in the Lunacy ROM the bar and all that drops from it are in the system's
+        // status bar window, over Android's apps too (SystemBarWindow); elsewhere, the shell's.
+        barWindow?.detach()
+        val bw = SystemBarWindow(activity, luna.px(StatusBar.HEIGHT)).takeIf { it.attach() }
+        barWindow = bw
+        if (bw != null) SystemBarWindow.disableAndroidShade(activity)
+        // The shell asks for full screen (ShellActivity.onCreate) to hide Android's status bar
+        // under its own; with its own as the system's, that would hide the bar itself.
+        // Nor may Android paint the status bar's background over the shell (the theme's black):
+        // a full-screen card has slid the bar away and shows through where it was.
+        if (bw != null) {
+            activity.window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_FULLSCREEN)
+            @Suppress("DEPRECATION")
+            activity.window.statusBarColor = android.graphics.Color.TRANSPARENT
+        } else activity.window.addFlags(android.view.WindowManager.LayoutParams.FLAG_FULLSCREEN)
+        val bar: FrameLayout = bw?.layer ?: root
+        // The window covers the screen while something hangs from the bar: an alert, or a menu and its scrim.
+        popups.setOnHierarchyChangeListener(object : android.view.ViewGroup.OnHierarchyChangeListener {
+            override fun onChildViewAdded(parent: View?, child: View?) = syncBarWindow()
+            override fun onChildViewRemoved(parent: View?, child: View?) = syncBarWindow()
+        })
+
+        bar.addView(popups, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT).apply { topMargin = luna.px(StatusBar.HEIGHT) })
+        menuScrim = object : View(activity) {
+            override fun setVisibility(visibility: Int) { super.setVisibility(visibility); syncBarWindow() }
+        }.apply {
             visibility = View.GONE
             setOnClickListener { closeMenu(); exhibitions.closeExhibitionMenu() }
         }
-        root.addView(menuScrim, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
-        notificationHost.build(screen, root, popups)
+        bar.addView(menuScrim, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        notificationHost.build(screen, root, popups, bar)
         // The system menu, right-aligned under the bar, its edge 11 px past the screen's.
         systemControls = SystemControls(activity, host::askPermissions, ::openAndroidPanel) { key, value -> host.displayService.write(key, value) }
         systemMenu = SystemMenu(activity, luna, systemControls)
@@ -268,7 +298,7 @@ class ShellChrome(
         systemControls.onConnected = { closeSystemMenuIn(1000) }
         systemMenu.onCloseRequest = { closeSystemMenuIn(it) }
         systemControls.start()
-        root.addView(systemMenu, FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT).apply {
+        bar.addView(systemMenu, FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT).apply {
             topMargin = luna.px(StatusBar.HEIGHT); gravity = android.view.Gravity.TOP or android.view.Gravity.END
         })
         systemMenu.translationX = luna.px(SystemMenu.EDGE_OFFSET).toFloat()
@@ -276,17 +306,32 @@ class ShellChrome(
         systemMenu.onBrightness = { v, done -> setMenuBrightness(Math.round(v * 99) + 1, done) }
         statusBar.onSystemTap = { toggleSystemMenu() }
         statusBar.onSystemInfoChanged = { systemMenu.batteryPercent = statusBar.batteryPercent }
-        root.addView(statusBar, FrameLayout.LayoutParams(MATCH_PARENT, luna.px(StatusBar.HEIGHT)))
+        bar.addView(statusBar, FrameLayout.LayoutParams(MATCH_PARENT, luna.px(StatusBar.HEIGHT)))
+        // A full-screen card has slid the bar away: taps along the top are the card's.
+        val slid = statusBar.onSlide
+        statusBar.onSlide = { hidden -> slid(hidden); barWindow?.passThrough = hidden }
 
-        root.addView(exhibitions.buildMenu(), FrameLayout.LayoutParams(
+        // Exhibition's menu hangs from the bar's title and shares the scrim, so it is in the bar's window too.
+        bar.addView(exhibitions.buildMenu(), FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT).apply {
             topMargin = luna.px(StatusBar.HEIGHT); gravity = android.view.Gravity.TOP or android.view.Gravity.START
         })
     }
 
-    /** The shell is going: what the chrome watches stops. */
+    /** Lunacy x86: the system status bar window holding the bar, when the ROM lets Lunacy have it. */
+    private var barWindow: SystemBarWindow? = null
+
+    /** The bar's window is the whole screen while a menu (its scrim) or an alert is up, else the bar's height. */
+    private fun syncBarWindow() {
+        val bw = barWindow ?: return
+        bw.expanded = (::menuScrim.isInitialized && menuScrim.visibility == View.VISIBLE) ||
+            notificationHost.popupsShowing
+    }
+
+    /** The shell is going: what the chrome watches stops, and the bar's window goes with it. */
     fun stop() {
         if (::systemControls.isInitialized) systemControls.stop()
+        barWindow?.detach(); barWindow = null
     }
 
     /**
@@ -296,11 +341,21 @@ class ShellChrome(
      * deaf to taps. Finish it now.
      */
     fun covered() {
+        androidCards.covered()
         if (::launcher.isInitialized && !launcherOpen && launcher.visibility == View.VISIBLE) {
             launcher.animate().cancel()
             launcher.translationY = launcher.height.toFloat()
             launcher.visibility = View.INVISIBLE; launcher.cancelLaunchFeedback(); exitEditMode()
         }
+    }
+
+    /**
+     * The shell is in front again. Lunacy x86: the Android app that was up shrinks into its
+     * card in the card view, the launcher it was opened from closing.
+     */
+    fun uncovered() {
+        if (!cardHost.built) return
+        if (androidCards.uncovered() && launcherOpen) closeLauncher()
     }
 
     /** The launcher's apps, again, and Software Manager hears it. */
@@ -680,33 +735,43 @@ class ShellChrome(
         // it comes back here with the card.
         if (exhibitions.cardArrivedInExhibition()) return
         cardHost.maximized(card)
-        lifecycle.shown(card.window)
+        if (androidCards.maximized(card)) {
+            quickLaunch.cancelLaunchFeedback()
+            if (justTypePanel.showing) justTypePanel.close()
+            applyOrientation(null)
+            if (launcherOpen) closeLauncher()
+            fade(justType, false); showDock(false)
+            cards.cards.forEach { it.window?.setStageActive(false) }
+            return
+        }
+        val window = card.window ?: return
+        lifecycle.shown(window)
         quickLaunch.cancelLaunchFeedback()
         if (justTypePanel.showing) justTypePanel.close()
         // A keyboard asked for while this card was still opening (see keyboard()).
-        if (keyboardWanted == card.window) {
+        if (keyboardWanted == window) {
             keyboardWanted = null
-            card.window.requestFocus()
-            imm.showSoftInput(card.window, 0)
+            window.requestFocus()
+            imm.showSoftInput(window, 0)
         }
         // An emulated card has its title on its own status bar; the main one shows the carrier
         // string (SystemUiController::updateStatusBarTitle passes no title for it).
-        statusBar.title = if (card.window.emulated) StatusBar.CARRIER_TEXT else host.registry.get(card.window.appId)?.title ?: card.window.appId
+        statusBar.title = if (window.emulated) StatusBar.CARRIER_TEXT else host.registry.get(window.appId)?.title ?: window.appId
         // The app's own colour, if it set one: LunaSysMgr read it as the card was maximized
         // and not again until the next time (measured on the reference TouchPad).
-        statusBar.setMode(StatusBar.Mode.APP, card.window.statusBarColor)
+        statusBar.setMode(StatusBar.Mode.APP, window.statusBarColor)
         statusBar.slide(card.fullScreen)
-        applyOrientation(card.window)
+        applyOrientation(window)
         if (launcherOpen) closeLauncher()
         fade(justType, false); showDock(false)
         // Not a headless app's root behind its launching card: a TouchPad never activates that
         // page, and Enyo's app menu goes to the first active window it finds, which would be it.
-        if (!card.awaitingWindow) card.window.setStageActive(true)
-        cards.cards.filter { it != card }.forEach { it.window.setStageActive(false) }
+        if (!card.awaitingWindow) window.setStageActive(true)
+        cards.cards.filter { it != card }.forEach { it.window?.setStageActive(false) }
         // The active card's page holds the focus, as webOS's did. Without it document.hasFocus()
         // is false, and Chromium then sets activeElement without dispatching focus or focusin -
         // so an app that focuses a field itself is invisible to the bridge and gets no keyboard.
-        card.window.requestFocus()
+        window.requestFocus()
     }
 
     /**
@@ -715,7 +780,8 @@ class ShellChrome(
      */
     fun toggleAppMenu() {
         val card = cards.maximized ?: return
-        lifecycle.launch(card.window.appId, JSONObject().put("palm-command", "open-app-menu"))
+        val window = card.window ?: return
+        lifecycle.launch(window.appId, JSONObject().put("palm-command", "open-app-menu"))
     }
 
     override fun onCardView() {
@@ -728,7 +794,7 @@ class ShellChrome(
         applyOrientation(null)
         if (!launcherOpen) fade(justType, true)
         showDock(true)
-        cards.cards.forEach { it.window.setStageActive(false) }
+        cards.cards.forEach { it.window?.setStageActive(false) }
     }
 
     /** SystemUiController::enterOrExitCardReorder: the dock fades while a card is being reordered. */
@@ -746,8 +812,10 @@ class ShellChrome(
     }
 
     override fun onThrownAway(card: Card) {
-        card.window.evaluateJavascript("try{window.close()}catch(e){}", null)
-        lifecycle.closeWindow(card.window)
+        if (androidCards.thrownAway(card)) return
+        val window = card.window ?: return
+        window.evaluateJavascript("try{window.close()}catch(e){}", null)
+        lifecycle.closeWindow(window)
     }
 
     /**
@@ -929,9 +997,12 @@ class ShellChrome(
 
     /** Full screen: hide Android's bars; a swipe from the edge shows them for a moment. */
     fun goImmersive() {
+        // Lunacy x86: with Lunacy's bar as the system status bar, hiding the status bars would
+        // hide Lunacy's own; the shell still lays out under it, as it always drew its bar on top.
+        val hideStatus = if (barWindow != null) 0 else View.SYSTEM_UI_FLAG_FULLSCREEN
         @Suppress("DEPRECATION")
         activity.window.decorView.systemUiVisibility = (View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
-            or View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+            or hideStatus or View.SYSTEM_UI_FLAG_LAYOUT_STABLE
             or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN)
     }
 

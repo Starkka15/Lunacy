@@ -77,6 +77,17 @@ class CardHost(private val activity: Activity, private val host: Host, private v
         root.addView(cards, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
     }
 
+    /**
+     * Lunacy x86: an Android task's card (AndroidCards), a group of its own right of the
+     * active one, as any new card. It is put in place by the next move of the card layer.
+     */
+    fun showAndroidTask(view: AndroidTaskView): Card {
+        val card = Card(activity, view, host.luna.px(CardLayer.Params.CORNER), title = view.label)
+        card.ready = true; card.drawn = true
+        cards.add(card)
+        return card
+    }
+
     /** [appId]'s launch was asked for by [launchedBy] (LunaSysMgr's launchingAppId), for the group its card joins. */
     fun launchedBy(appId: String, launchedBy: String?) {
         if (launchedBy != null && launchedBy != appId) launchers[appId] = launchedBy else launchers.remove(appId)
@@ -93,7 +104,7 @@ class CardHost(private val activity: Activity, private val host: Host, private v
 
     /** Brings [appId]'s first card up. */
     fun bringForward(appId: String) {
-        cards.cards.firstOrNull { it.window.appId == appId }?.let { cards.maximize(it, maximizeMs(appId)) }
+        cards.cards.firstOrNull { it.window?.appId == appId }?.let { cards.maximize(it, maximizeMs(appId)) }
     }
 
     /** [w] goes on headless, attached so its scripts run, never shown. */
@@ -114,7 +125,7 @@ class CardHost(private val activity: Activity, private val host: Host, private v
         // (CardWindowManager::prepareAddWindowSibling: the active card is focused and the
         // window's launching app is its app). Closing it then comes back to that card.
         val launchedBy = launchers.remove(w.appId)
-        val up = cards.maximized?.takeIf { (parent != null && it.window.appId == w.appId) || (launchedBy != null && it.window.appId == launchedBy) }
+        val up = cards.maximized?.takeIf { (parent != null && it.window?.appId == w.appId) || (launchedBy != null && it.window?.appId == launchedBy) }
         cards.add(card, up)
         if (w.appId == directApp) cards.openMaximized(card) else cards.openLaunching(card)
     }
@@ -240,7 +251,7 @@ class CardHost(private val activity: Activity, private val host: Host, private v
 
     /** [card] is up: the card opened from Android's home screen has been seen. */
     fun maximized(card: Card) {
-        if (card.window.appId == directApp) directShown = true
+        if (card.window?.appId == directApp) directShown = true
     }
 
     /** The card view is showing: true if that means leaving the app opened from Android's home screen, for Android. */
@@ -260,7 +271,10 @@ class CardHost(private val activity: Activity, private val host: Host, private v
     fun takeOver(h: Handover) {
         cards.takeOver(h.cards) { c ->
             val splashing = c.splashing
-            newCard(c.release(), splashing).also { n ->
+            val content = c.release()
+            if (content is AndroidTaskView) return@takeOver Card(activity, content, host.luna.px(CardLayer.Params.CORNER), title = content.label)
+                .also { n -> n.fullScreen = c.fullScreen; n.ready = true; n.drawn = true }
+            newCard(content as AppWindow, splashing).also { n ->
                 n.fullScreen = c.fullScreen; n.awaitingWindow = c.awaitingWindow
                 n.drawn = c.drawn; n.ready = c.ready
             }
