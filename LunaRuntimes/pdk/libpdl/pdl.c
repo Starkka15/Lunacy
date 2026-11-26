@@ -17,6 +17,10 @@
 #include <errno.h>
 #include <poll.h>
 #include <pthread.h>
+#include <sys/ioctl.h>
+#include <sys/socket.h>
+#include <net/if.h>
+#include <netinet/in.h>
 
 #include "PDL.h"
 #include "lunacy_protocol.h"
@@ -131,6 +135,52 @@ PDL_Err PDL_GetAppinfoValue(const char *name, char *buffer, int bufferLen)
 }
 
 PDL_Err PDL_CheckLicense(void) { return PDL_NOERROR; }
+
+/* ---- the network ---- */
+
+/* An interface's address, mask and broadcast, in network byte order. The TouchPad's Wi-Fi
+   was eth0; Android names its own (wlan0, eth0 on a VM), so a name it lacks falls back to
+   the first interface that is up and not loopback. Asked by name through ioctl, which an
+   app may still do where netlink (getifaddrs) is closed to it. Need for Speed Hot Pursuit
+   links against this. */
+static int net_query(int s, const char *name, PDL_NetInfo *info)
+{
+	struct ifreq r;
+	memset(&r, 0, sizeof r);
+	snprintf(r.ifr_name, sizeof r.ifr_name, "%s", name);
+	if (ioctl(s, SIOCGIFADDR, &r) < 0) return -1;
+	info->ipaddress = ((struct sockaddr_in *)&r.ifr_addr)->sin_addr.s_addr;
+	if (ioctl(s, SIOCGIFNETMASK, &r) == 0) info->netmask = ((struct sockaddr_in *)&r.ifr_netmask)->sin_addr.s_addr;
+	if (ioctl(s, SIOCGIFBRDADDR, &r) == 0) info->broadcast = ((struct sockaddr_in *)&r.ifr_broadaddr)->sin_addr.s_addr;
+	return 0;
+}
+
+PDL_Err PDL_GetNetInfo(const char *interfaceName, PDL_NetInfo *info)
+{
+	struct if_nameindex *all, *i;
+	int s, found = -1;
+	if (!info) return PDL_INVALIDINPUT;
+	memset(info, 0, sizeof *info);
+	s = socket(AF_INET, SOCK_DGRAM, 0);
+	if (s < 0) return fail("no socket for PDL_GetNetInfo");
+	if (interfaceName && *interfaceName) found = net_query(s, interfaceName, info);
+	if (found < 0 && (all = if_nameindex()) != NULL) {
+		for (i = all; found < 0 && i->if_index; i++) {
+			struct ifreq r;
+			memset(&r, 0, sizeof r);
+			snprintf(r.ifr_name, sizeof r.ifr_name, "%s", i->if_name);
+			if (ioctl(s, SIOCGIFFLAGS, &r) < 0 || !(r.ifr_flags & IFF_UP) || (r.ifr_flags & IFF_LOOPBACK)) continue;
+			memset(info, 0, sizeof *info);
+			found = net_query(s, i->if_name, info);
+		}
+		if_freenameindex(all);
+	}
+	close(s);
+	return found < 0 ? fail("no such interface") : PDL_NOERROR;
+}
+
+/* webOS kept a firewall an app had to open a port in to listen; Android has none for it. */
+PDL_Err PDL_SetFirewallPortStatus(int port, PDL_bool Open) { return PDL_NOERROR; }
 
 /* ---- input and the window: told to the shell, which does what the TouchPad did ---- */
 

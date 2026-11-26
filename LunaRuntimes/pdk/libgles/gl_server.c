@@ -54,6 +54,7 @@
 #include <time.h>
 #include <unistd.h>
 #include "pvrtc.h"
+#include "atc.h"
 #include "gl_protocol.h"
 #include "gl_sizes.h"
 
@@ -302,19 +303,26 @@ static const void *upload(const char *name, GLsizei w, GLsizei h, GLint *interna
 /*
  * Before glCompressedTexImage2D / glCompressedTexSubImage2D: PVRTC (the TouchPad's own
  * compression, which PDK games ship their textures in) is decoded to RGBA8 and uploaded as
- * that where the driver hasn't GL_IMG_texture_compression_pvrtc (pvrtc.h). Returns 1 when
- * the call was handled here.
+ * that where the driver hasn't GL_IMG_texture_compression_pvrtc (pvrtc.h). ATC, the Adreno's
+ * own (the TouchPad's GPU; Need for Speed Hot Pursuit ships it), the same way where the driver
+ * hasn't GL_AMD_compressed_ATC_texture (atc.h). Returns 1 when the call was handled here.
  */
-static int has_pvrtc = -1;
+static int has_pvrtc = -1, has_atc = -1;
 static int compressed_upload(int sub, GLenum target, GLint level, GLint xoff, GLint yoff, GLenum format, GLsizei w, GLsizei h, const void *data)
 {
-	if (!data || !pvrtc_is_format(format)) return 0;
-	if (has_pvrtc < 0) { const char *e = (const char *)glGetString(GL_EXTENSIONS); has_pvrtc = e && strstr(e, "GL_IMG_texture_compression_pvrtc") != NULL; }
-	if (has_pvrtc) return 0;
-	uint8_t *rgba = pvrtc_decode(data, blob_len, w, h, format == PVRTC_RGB_2BPP || format == PVRTC_RGBA_2BPP, format >= PVRTC_RGBA_4BPP);
+	int atc = atc_is_format(format);
+	if (!data || (!atc && !pvrtc_is_format(format))) return 0;
+	if (has_pvrtc < 0) {
+		const char *e = (const char *)glGetString(GL_EXTENSIONS);
+		has_pvrtc = e && strstr(e, "GL_IMG_texture_compression_pvrtc") != NULL;
+		has_atc = e && strstr(e, "GL_AMD_compressed_ATC_texture") != NULL;
+	}
+	if (atc ? has_atc : has_pvrtc) return 0;
+	uint8_t *rgba = atc ? atc_decode(data, blob_len, w, h, format)
+		: pvrtc_decode(data, blob_len, w, h, format == PVRTC_RGB_2BPP || format == PVRTC_RGBA_2BPP, format >= PVRTC_RGBA_4BPP);
 	if (!rgba) {
 		static int told;
-		if (told++ < 5) LOGW("pdk gl: PVRTC 0x%x %d x %d in %u bytes not decoded; skipped", format, w, h, blob_len);
+		if (told++ < 5) LOGW("pdk gl: %s 0x%x %d x %d in %u bytes not decoded; skipped", atc ? "ATC" : "PVRTC", format, w, h, blob_len);
 		return 1;
 	}
 	GLint align = 4; glGetIntegerv(GL_UNPACK_ALIGNMENT, &align); glPixelStorei(GL_UNPACK_ALIGNMENT, 4);

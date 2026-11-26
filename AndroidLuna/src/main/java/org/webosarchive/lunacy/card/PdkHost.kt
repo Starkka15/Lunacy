@@ -165,7 +165,30 @@ class PdkHost(
         // In the app's own folder, as LunaSysMgr started a native app; the binary may sit in a
         // subfolder (Transformers: transg1/transg1.exe) and still read its data from the top.
         val appDir = File(runtime.appsRoot, app.dir)
+        if (loader == null) linkMediaForQemu(lib.parentFile!!, webosRoot)
         return Start(lib, loader, emulator, enosys, original, binary, script, appDir, dataDir, webosRoot, prefix)
+    }
+
+    /**
+     * /media for system calls the preload never sees. The preload looks webOS's paths up in the
+     * webOS root for glibc callers; apkenv's Android ports run their game in a bionic of their
+     * own, whose calls go straight to the kernel, which qemu serves from its -L folder first. So
+     * the folder gets /media as a link into the webOS root: Unity (RoboCop) stats its cache
+     * folder, /media/internal/.apkenv/<apk>/cache, and finding nothing there reported an empty
+     * temporaryCachePath, so its content cache went to "./" and its bundle cache failed
+     * ("Failed to open file at path: __lock"). Only /media: /lib and /usr there are qemu's
+     * loader's own search.
+     */
+    private fun linkMediaForQemu(qemuRoot: File, webosRoot: File) {
+        val link = File(qemuRoot, "media")
+        val target = File(webosRoot, "media").path
+        val current = runCatching { android.system.Os.readlink(link.path) }.getOrNull()
+        if (current == target) return
+        if (current != null || !link.exists()) {
+            runCatching { link.delete() }
+            runCatching { android.system.Os.symlink(target, link.path) }
+                .onFailure { Log.w(AppServer.TAG, "pdk: can't link ${link.path}: $it") }
+        }
     }
 
     private fun command(s: Start): List<String> {

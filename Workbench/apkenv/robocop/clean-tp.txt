@@ -1,0 +1,1061 @@
+apkenv: env APKENV_HOST_MONO=hostlibs/webos/libmono-unity42.so
+apkenv: env APKENV_UNITY_PORTRAIT=0
+apkenv: env APKENV_UNITY_PACKAGE=com.glu.robocop
+apkenv: env APKENV_UNITY_OBB=android/extras/main.1309.com.glu.robocop.obb
+apkenv: env APKENV_PTHREAD_STACK_CLAMP=1
+apkenv: env APKENV_UNITY_SPLASH=0
+apkenv: env APKENV_UNITY_VERSION_NAME=3.0.6
+apkenv: env APKENV_UNITY_VERSION_CODE=1309
+apkenv: env APKENV_UNITY_OBB_CODEPATH=1
+apkenv: packaged launch; apk = /media/cryptofs/apps/usr/palm/applications/com.apkenv.robocop/android/robocop.apk
+apkenv: cwd -> /media/cryptofs/apps/usr/palm/applications/com.apkenv.robocop (argv0=/media/cryptofs/apps/usr/palm/applications/com.apkenv.robocop/apkenv)
+apkenv 42.24.7 - http://thp.io/2012/apkenv/
+Copyright (c) 2012, 2013, 2014, 2015, 2016 Thomas Perl <m@thp.io>
+[HOSTLIB] libmono.so -> hostlibs/webos/libmono-unity42.so: 131/131 symbols bridged
+[HOSTLIB] mono P/Invoke fallback -> apkenv linker registered
+[HOSTLIB] libmono.so: 6/6 optional symbols bridged
+Unimplemented: __pthread_clone
+GLES2 table: 68 shared symbols kept from the other table, 0 overridden (live context is ES1)
+Loaded module: cocos2dx (built-in) (8)
+Loaded module: eablast (built-in) (8)
+Loaded module: mortar (built-in) (8)
+Loaded module: unity (built-in) (8)
+Loaded module: angrybirds (built-in) (64)
+Loaded module: marmalade (built-in) (8)
+Loaded module: wheresmywater2 (built-in) (512)
+Loaded module: wheresmywater (built-in) (512)
+App uses both GLESv1 and GLESv2 libs; module prefers GLESv2
+Using GLES version 2
+[EGLSHIM] active: fix_mode=0 real choose=ADDR ctx=ADDR win=ADDR attr=ADDR err=ADDR
+[EGLWARM] EGL 1.4 up, ES1-primed, ES2 context proven on cfg id=4 (27 configs) - SDL's ES2 request should now succeed
+Home directory /media/cryptofs/apps/usr/palm/applications/com.apkenv.robocop not ours.
+[EGLSHIM] eglChooseConfig request attribs: RED_SIZE=ADDR GREEN_SIZE=ADDR BLUE_SIZE=ADDR DEPTH_SIZE=ADDR RENDERABLE_TYPE=ADDR SURFACE_TYPE=ADDR
+[EGLSHIM] eglChooseConfig -> ok=1 num_config=1 (size 1)
+[EGLSHIM]   returned cfg=ADDR id=5 renderable=ADDR[ES1][ES2] surface=ADDR[WIN] rgba=8/8/8/8 depth=16 stencil=0 samples=0 caveat=ADDR
+[EGLSHIM]   eglCreateContext with cfg=ADDR id=5 renderable=ADDR[ES1][ES2] surface=ADDR[WIN] rgba=8/8/8/8 depth=16 stencil=0 samples=0 caveat=ADDR
+[EGLSHIM] eglCreateContext attribs: CONTEXT_CLIENT_VERSION=ADDR
+[EGLSHIM] eglCreateContext -> ADDR
+[ACCEL] PDL accelerometer enabled
+GLES: re-pointed 68 shared symbols at the ES2 wrappers (the live context)
+GLES: 68 shared names in the ES1 table now dispatch to the ES2 wrappers
+[GLBIND] ES1 wrappers now forward shared entry points to libGLESv2 (the live context)
+webos_init: surface 1024x768, gles_version=2
+Using module: unity (built-in)
+[UN-PREF] loaded 8 preferences from /media/internal/.apkenv/robocop.apk//playerprefs.txt
+[UN-CHK] JNI_OnLoadlibunity): __malloc_hook=(nil) __free_hook=(nil) __realloc_hook=(nil)
+[UN] JNI_OnLoad(libunity)
+[UN-CHK] JNI_OnLoad done: __malloc_hook=(nil) __free_hook=(nil) __realloc_hook=(nil)
+[UN] JNI_OnLoad done
+[UN] natives: init=ADDR file=ADDR render=ADDR initJni=ADDR androidInit=ADDR prepare=ADDR touch=ADDR prefs=ADDR
+[UN] unity4 host: yes
+[UN] unity 4.2 host (jvalue[] AndroidJavaObject calls): yes
+[UN] launch #4 (host run count)
+[UN] package name: com.glu.robocop
+[UN] nativeFile(obb /media/cryptofs/apps/usr/palm/applications/com.apkenv.robocop/android/extras/main.1309.com.glu.robocop.obb, 84790446 bytes) [as the package code path]
+[UN-JNI] UNHANDLED staticobj getErrorReportReceiver(Landroid/content/Context;Ljava/lang/String;I)Landroid/content/ComponentName;
+[UN-CHK] initJni: __malloc_hook=(nil) __free_hook=(nil) __realloc_hook=(nil)
+[UN] initJni
+[UN-CHK] InitPlayerPrefs: __malloc_hook=(nil) __free_hook=(nil) __realloc_hook=(nil)
+[UN] InitPlayerPrefs
+[UN] nativeInitWWW(com/unity3d/player/WWW)
+[UN] nativeSetDefaultDisplay(Display 1024x768)
+[UN-CHK] nativeInit: __malloc_hook=(nil) __free_hook=(nil) __realloc_hook=(nil)
+[UN] nativeInit(glesMode=2, splashMode=0)  [surface 1024x768 via nativeResize]
+[UN-GLES2] libunity does not match the expected build (e8bd4070/e28dd00c/e12fff1e) - NOT patching
+[UN] nativeRecreateGfxState (onSurfaceCreated)
+[UN] nativeRecreateGfxState done
+[UN] nativeResize(1024,768,1024,768) [unity4: onSurfaceChanged, pre-init]
+[GLES2] engine called glCreateShader -> it chose the SHADER renderer
+[GLES2] GL_VERSION=OpenGL ES 2.0 1566933
+  GL_RENDERER=Adreno (TM) 220
+[UN] nativeRender (pre-init, head of first onDrawFrame) -> 1
+[EGLSHIM]   eglCreateWindowSurface with cfg=ADDR id=5 renderable=ADDR[ES1][ES2] surface=ADDR[WIN] rgba=8/8/8/8 depth=16 stencil=0 samples=0 caveat=ADDR
+[EGLSHIM] eglCreateWindowSurface attribs:ÿ¸L0(dä~4dä~
+[EGLSHIM] eglCreateWindowSurface(win=(nil)) -> ADDR
+[UN-CHK] unityAndroidInitassets: __malloc_hook=(nil) __free_hook=(nil) __realloc_hook=(nil)
+[UN] unityAndroidInit(assets/bin/, /media/internal/.apkenv/robocop.apk/lib)
+pthread_create(thread=ADDR, attr=(nil), start_routine=ADDR, arg=(nil))
+[PTHREAD] >>> start ktid=30014 tid=848798832 routine=ADDR
+[GLSTACK] glGetString: libunity.so base=ADDR
+[GLSTACK]   sp[  1] = +ADDR
+[GLSTACK]   sp[ 29] = +ADDR
+[GLSTACK]   sp[ 35] = +ADDR
+[GLSTACK]   sp[ 53] = +ADDR
+[GLSTACK]   sp[ 75] = +ADDR
+[GLSTACK]   sp[ 79] = +ADDR
+[GLSTACK]   sp[ 85] = +ADDR
+[GLSTACK]   sp[ 89] = +ADDR
+[GLSTACK]   sp[135] = +ADDR
+[GLSTACK]   sp[149] = +ADDR
+[GLSTACK]   sp[158] = +ADDR
+[GLCALLER] glGetString ra[0]=ADDR = libunity.so+ADDR 
+[GLCALLER] glGetString ra[1]=(nil) (unresolved)
+[GLCALLER] glGetString ra[2]=(nil) (unresolved)
+[GLSTR] live context is ES2; answering glGetString from libGLESv2 (ADDR)
+[GLSTR es1->es2] ADDR -> Adreno (TM) 220
+[GLSTR es1->es2] ADDR -> Qualcomm
+[GLSTR es1->es2] ADDR -> OpenGL ES 2.0 1566933
+[GLSTR es1->es2] ADDR -> GL_AMD_compressed_ATC_texture GL_AMD_performance_monitor GL_AMD_program_binary_Z400 GL_EXT_texture_filter_anisotropic GL_EXT_texture_format_BGRA8888 GL_EXT_texture_type_2_10_10_10_REV GL_NV_fence GL_OES_compressed_ETC1_RGB8_texture GL_OES_depth_texture GL_OES_depth24 GL_OES_EGL_image GL_OES_EGL_image_external GL_OES_element_index_uint GL_OES_fbo_render_mipmap GL_OES_fragment_precision_high GL_OES_get_program_binary GL_OES_packed_depth_stencil GL_OES_rgb8_rgba8 GL_OES_standard_derivatives GL_OES_texture_3D GL_OES_texture_float GL_OES_texture_half_float GL_OES_texture_half_float_linear GL_OES_texture_npot GL_OES_vertex_half_float GL_OES_vertex_type_10_10_10_2 GL_QCOM_binning_control GL_QCOM_driver_control GL_QCOM_perfmon_global_mode GL_QCOM_extended_get GL_QCOM_extended_get2 GL_QCOM_tiled_rendering GL_QCOM_writeonly_rendering GL_QCOM_memory_monitor GL_AMD_compressed_3DC_texture 
+GL_AMD_compressed_ATC_texture GL_AMD_performance_monitor GL_AMD_program_binary_Z400 GL_EXT_texture_filter_anisotropic GL_EXT_texture_format_BGRA8888 GL_EXT_texture_type_2_10_10_10_REV GL_NV_fence GL_OES_compressed_ETC1_RGB8_texture GL_OES_depth_texture GL_OES_depth24 GL_OES_EGL_image GL_OES_EGL_image_external GL_OES_element_index_uint GL_OES_fbo_render_mipmap GL_OES_fragment_precision_high GL_OES_get_program_binary GL_OES_packed_depth_stencil GL_OES_rgb8_rgba8 GL_OES_standard_derivatives GL_OES_texture_3D GL_OES_texture_float GL_OES_texture_half_float GL_OES_texture_half_float_linear GL_OES_texture_npot GL_OES_vertex_half_float GL_OES_vertex_type_10_10_10_2 GL_QCOM_binning_control GL_QCOM_driver_control GL_QCOM_perfmon_global_mode GL_QCOM_extended_get GL_QCOM_extended_get2 GL_QCOM_tiled_rendering GL_QCOM_writeonly_rendering GL_QCOM_memory_monitor GL_AMD_compressed_3DC_texture 
+[EGLPROC] glPushGroupMarkerEXT -> NULL
+eglGetProcAddress: unimplemented: glPushGroupMarkerEXT
+[EGLPROC] glPopGroupMarkerEXT -> NULL
+eglGetProcAddress: unimplemented: glPopGroupMarkerEXT
+[EGLPROC] glDiscardFramebufferEXT -> NULL
+eglGetProcAddress: unimplemented: glDiscardFramebufferEXT
+[EGLPROC] glGenQueriesEXT -> NULL
+eglGetProcAddress: unimplemented: glGenQueriesEXT
+[EGLPROC] glDeleteQueriesEXT -> NULL
+eglGetProcAddress: unimplemented: glDeleteQueriesEXT
+[EGLPROC] glGetQueryObjectuivEXT -> NULL
+eglGetProcAddress: unimplemented: glGetQueryObjectuivEXT
+[EGLPROC] glGetProgramBinaryOES -> ok
+[EGLPROC] glProgramBinaryOES -> ok
+[EGLPROC] glMapBufferOES -> ok
+[EGLPROC] glUnmapBufferOES -> ok
+[EGLPROC] glRenderbufferStorageMultisampleAPPLE -> NULL
+eglGetProcAddress: unimplemented: glRenderbufferStorageMultisampleAPPLE
+[EGLPROC] glResolveMultisampleFramebufferAPPLE -> NULL
+eglGetProcAddress: unimplemented: glResolveMultisampleFramebufferAPPLE
+[EGLPROC] glRenderbufferStorageMultisampleIMG -> NULL
+eglGetProcAddress: unimplemented: glRenderbufferStorageMultisampleIMG
+[EGLPROC] glFramebufferTexture2DMultisampleIMG -> NULL
+eglGetProcAddress: unimplemented: glFramebufferTexture2DMultisampleIMG
+[EGLPROC] glDrawBuffersNV -> NULL
+eglGetProcAddress: unimplemented: glDrawBuffersNV
+[EGLPROC] glQueryCounterNV -> NULL
+eglGetProcAddress: unimplemented: glQueryCounterNV
+[EGLPROC] glGetQueryObjectui64vNV -> NULL
+eglGetProcAddress: unimplemented: glGetQueryObjectui64vNV
+[EGLPROC] glAlphaFuncQCOM -> NULL
+eglGetProcAddress: unimplemented: glAlphaFuncQCOM
+pthread_create(thread=ADDR, attr=(nil), start_routine=ADDR, arg=ADDR)
+[PTHREAD] >>> start ktid=30017 tid=860877936 routine=ADDR
+linker/linker.c:1157| ERROR: Library 'libOpenSLES.so' not found
+[PTHREAD] setstacksize(49152) too small for a glibc thread -> 131072 (bionic sizes stacks for the thread's own frames only)
+pthread_create(thread=ADDR, attr=ADDR, start_routine=ADDR, arg=ADDR)
+[PTHREAD] >>> start ktid=30018 tid=862057584 routine=ADDR
+[EGLPROC] eglGetSystemTimeFrequencyNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeFrequencyNV
+[EGLPROC] eglGetSystemTimeNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeNV
+[UN] unityAndroidInit done -> 1
+[UN] nativeResize(1024,768,1024,768) [unity4: before prepare]
+[UN] setOrientation(0) = LANDSCAPE (no-op; apkenv owns the framebuffer)
+[UN] unityAndroidPrepareGameLoop
+pthread_create(thread=ADDR, attr=ADDR, start_routine=ADDR, arg=ADDR)
+[PTHREAD] >>> start ktid=30020 tid=863786096 routine=ADDR
+[EGLPROC] eglGetSystemTimeFrequencyNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeFrequencyNV
+[EGLPROC] eglGetSystemTimeNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeNV
+[EGLPROC] eglGetSystemTimeFrequencyNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeFrequencyNV
+[EGLPROC] eglGetSystemTimeNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeNV
+[EGLPROC] eglGetSystemTimeFrequencyNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeFrequencyNV
+[EGLPROC] eglGetSystemTimeNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeNV
+[EGLPROC] eglGetSystemTimeFrequencyNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeFrequencyNV
+[EGLPROC] eglGetSystemTimeNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeNV
+[EGLPROC] eglGetSystemTimeFrequencyNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeFrequencyNV
+[EGLPROC] eglGetSystemTimeNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeNV
+[EGLPROC] eglGetSystemTimeFrequencyNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeFrequencyNV
+[EGLPROC] eglGetSystemTimeNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeNV
+[EGLPROC] eglGetSystemTimeFrequencyNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeFrequencyNV
+[EGLPROC] eglGetSystemTimeNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeNV
+[EGLPROC] eglGetSystemTimeFrequencyNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeFrequencyNV
+[EGLPROC] eglGetSystemTimeNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeNV
+[EGLPROC] eglGetSystemTimeFrequencyNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeFrequencyNV
+[EGLPROC] eglGetSystemTimeNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeNV
+[EGLPROC] eglGetSystemTimeFrequencyNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeFrequencyNV
+[EGLPROC] eglGetSystemTimeNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeNV
+[EGLPROC] eglGetSystemTimeFrequencyNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeFrequencyNV
+[EGLPROC] eglGetSystemTimeNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeNV
+[EGLPROC] eglGetSystemTimeFrequencyNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeFrequencyNV
+[EGLPROC] eglGetSystemTimeNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeNV
+[EGLPROC] eglGetSystemTimeFrequencyNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeFrequencyNV
+[EGLPROC] eglGetSystemTimeNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeNV
+[EGLPROC] eglGetSystemTimeFrequencyNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeFrequencyNV
+[EGLPROC] eglGetSystemTimeNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeNV
+[EGLPROC] eglGetSystemTimeFrequencyNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeFrequencyNV
+[EGLPROC] eglGetSystemTimeNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeNV
+[EGLPROC] eglGetSystemTimeFrequencyNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeFrequencyNV
+[EGLPROC] eglGetSystemTimeNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeNV
+[EGLPROC] eglGetSystemTimeFrequencyNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeFrequencyNV
+[EGLPROC] eglGetSystemTimeNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeNV
+[EGLPROC] eglGetSystemTimeFrequencyNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeFrequencyNV
+[EGLPROC] eglGetSystemTimeNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeNV
+[EGLPROC] eglGetSystemTimeFrequencyNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeFrequencyNV
+[EGLPROC] eglGetSystemTimeNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeNV
+[EGLPROC] eglGetSystemTimeFrequencyNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeFrequencyNV
+[EGLPROC] eglGetSystemTimeNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeNV
+[EGLPROC] eglGetSystemTimeFrequencyNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeFrequencyNV
+[EGLPROC] eglGetSystemTimeNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeNV
+[EGLPROC] eglGetSystemTimeFrequencyNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeFrequencyNV
+[EGLPROC] eglGetSystemTimeNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeNV
+[EGLPROC] eglGetSystemTimeFrequencyNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeFrequencyNV
+[EGLPROC] eglGetSystemTimeNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeNV
+[EGLPROC] eglGetSystemTimeFrequencyNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeFrequencyNV
+[EGLPROC] eglGetSystemTimeNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeNV
+[EGLPROC] eglGetSystemTimeFrequencyNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeFrequencyNV
+[EGLPROC] eglGetSystemTimeNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeNV
+[EGLPROC] eglGetSystemTimeFrequencyNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeFrequencyNV
+[EGLPROC] eglGetSystemTimeNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeNV
+[EGLPROC] eglGetSystemTimeFrequencyNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeFrequencyNV
+[EGLPROC] eglGetSystemTimeNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeNV
+[EGLPROC] eglGetSystemTimeFrequencyNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeFrequencyNV
+[EGLPROC] eglGetSystemTimeNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeNV
+[EGLPROC] eglGetSystemTimeFrequencyNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeFrequencyNV
+[EGLPROC] eglGetSystemTimeNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeNV
+[EGLPROC] eglGetSystemTimeFrequencyNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeFrequencyNV
+[EGLPROC] eglGetSystemTimeNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeNV
+[EGLPROC] eglGetSystemTimeFrequencyNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeFrequencyNV
+[EGLPROC] eglGetSystemTimeNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeNV
+[EGLPROC] eglGetSystemTimeFrequencyNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeFrequencyNV
+[EGLPROC] eglGetSystemTimeNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeNV
+[EGLPROC] eglGetSystemTimeFrequencyNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeFrequencyNV
+[EGLPROC] eglGetSystemTimeNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeNV
+[EGLPROC] eglGetSystemTimeFrequencyNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeFrequencyNV
+[EGLPROC] eglGetSystemTimeNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeNV
+[EGLPROC] eglGetSystemTimeFrequencyNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeFrequencyNV
+[EGLPROC] eglGetSystemTimeNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeNV
+[EGLPROC] eglGetSystemTimeFrequencyNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeFrequencyNV
+[EGLPROC] eglGetSystemTimeNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeNV
+[EGLPROC] eglGetSystemTimeFrequencyNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeFrequencyNV
+[EGLPROC] eglGetSystemTimeNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeNV
+[EGLPROC] eglGetSystemTimeFrequencyNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeFrequencyNV
+[EGLPROC] eglGetSystemTimeNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeNV
+[EGLPROC] eglGetSystemTimeFrequencyNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeFrequencyNV
+[EGLPROC] eglGetSystemTimeNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeNV
+[EGLPROC] eglGetSystemTimeFrequencyNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeFrequencyNV
+[EGLPROC] eglGetSystemTimeNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeNV
+[EGLPROC] eglGetSystemTimeFrequencyNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeFrequencyNV
+[EGLPROC] eglGetSystemTimeNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeNV
+[EGLPROC] eglGetSystemTimeFrequencyNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeFrequencyNV
+[EGLPROC] eglGetSystemTimeNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeNV
+[EGLPROC] eglGetSystemTimeFrequencyNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeFrequencyNV
+[EGLPROC] eglGetSystemTimeNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeNV
+[EGLPROC] eglGetSystemTimeFrequencyNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeFrequencyNV
+[EGLPROC] eglGetSystemTimeNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeNV
+[EGLPROC] eglGetSystemTimeFrequencyNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeFrequencyNV
+[EGLPROC] eglGetSystemTimeNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeNV
+[EGLPROC] eglGetSystemTimeFrequencyNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeFrequencyNV
+[EGLPROC] eglGetSystemTimeNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeNV
+[EGLPROC] eglGetSystemTimeFrequencyNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeFrequencyNV
+[EGLPROC] eglGetSystemTimeNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeNV
+[EGLPROC] eglGetSystemTimeFrequencyNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeFrequencyNV
+[EGLPROC] eglGetSystemTimeNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeNV
+[EGLPROC] eglGetSystemTimeFrequencyNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeFrequencyNV
+[EGLPROC] eglGetSystemTimeNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeNV
+[EGLPROC] eglGetSystemTimeFrequencyNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeFrequencyNV
+[EGLPROC] eglGetSystemTimeNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeNV
+[EGLPROC] eglGetSystemTimeFrequencyNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeFrequencyNV
+[EGLPROC] eglGetSystemTimeNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeNV
+[EGLPROC] eglGetSystemTimeFrequencyNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeFrequencyNV
+[EGLPROC] eglGetSystemTimeNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeNV
+[EGLPROC] eglGetSystemTimeFrequencyNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeFrequencyNV
+[EGLPROC] eglGetSystemTimeNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeNV
+[EGLPROC] eglGetSystemTimeFrequencyNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeFrequencyNV
+[EGLPROC] eglGetSystemTimeNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeNV
+[EGLPROC] eglGetSystemTimeFrequencyNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeFrequencyNV
+[EGLPROC] eglGetSystemTimeNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeNV
+[EGLPROC] eglGetSystemTimeFrequencyNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeFrequencyNV
+[EGLPROC] eglGetSystemTimeNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeNV
+[EGLPROC] eglGetSystemTimeFrequencyNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeFrequencyNV
+[EGLPROC] eglGetSystemTimeNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeNV
+[EGLPROC] eglGetSystemTimeFrequencyNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeFrequencyNV
+[EGLPROC] eglGetSystemTimeNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeNV
+[EGLPROC] eglGetSystemTimeFrequencyNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeFrequencyNV
+[EGLPROC] eglGetSystemTimeNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeNV
+[EGLPROC] eglGetSystemTimeFrequencyNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeFrequencyNV
+[EGLPROC] eglGetSystemTimeNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeNV
+[EGLPROC] eglGetSystemTimeFrequencyNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeFrequencyNV
+[EGLPROC] eglGetSystemTimeNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeNV
+[EGLPROC] eglGetSystemTimeFrequencyNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeFrequencyNV
+[EGLPROC] eglGetSystemTimeNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeNV
+[EGLPROC] eglGetSystemTimeFrequencyNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeFrequencyNV
+[EGLPROC] eglGetSystemTimeNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeNV
+[EGLPROC] eglGetSystemTimeFrequencyNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeFrequencyNV
+[EGLPROC] eglGetSystemTimeNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeNV
+[EGLPROC] eglGetSystemTimeFrequencyNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeFrequencyNV
+[EGLPROC] eglGetSystemTimeNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeNV
+[EGLPROC] eglGetSystemTimeFrequencyNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeFrequencyNV
+[EGLPROC] eglGetSystemTimeNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeNV
+[EGLPROC] eglGetSystemTimeFrequencyNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeFrequencyNV
+[EGLPROC] eglGetSystemTimeNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeNV
+[EGLPROC] eglGetSystemTimeFrequencyNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeFrequencyNV
+[EGLPROC] eglGetSystemTimeNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeNV
+[EGLPROC] eglGetSystemTimeFrequencyNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeFrequencyNV
+[EGLPROC] eglGetSystemTimeNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeNV
+[EGLPROC] eglGetSystemTimeFrequencyNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeFrequencyNV
+[EGLPROC] eglGetSystemTimeNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeNV
+[EGLPROC] eglGetSystemTimeFrequencyNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeFrequencyNV
+[EGLPROC] eglGetSystemTimeNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeNV
+[EGLPROC] eglGetSystemTimeFrequencyNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeFrequencyNV
+[EGLPROC] eglGetSystemTimeNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeNV
+[EGLPROC] eglGetSystemTimeFrequencyNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeFrequencyNV
+[EGLPROC] eglGetSystemTimeNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeNV
+[EGLPROC] eglGetSystemTimeFrequencyNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeFrequencyNV
+[EGLPROC] eglGetSystemTimeNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeNV
+[EGLPROC] eglGetSystemTimeFrequencyNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeFrequencyNV
+[EGLPROC] eglGetSystemTimeNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeNV
+[EGLPROC] eglGetSystemTimeFrequencyNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeFrequencyNV
+[EGLPROC] eglGetSystemTimeNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeNV
+[EGLPROC] eglGetSystemTimeFrequencyNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeFrequencyNV
+[EGLPROC] eglGetSystemTimeNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeNV
+[EGLPROC] eglGetSystemTimeFrequencyNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeFrequencyNV
+[EGLPROC] eglGetSystemTimeNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeNV
+[EGLPROC] eglGetSystemTimeFrequencyNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeFrequencyNV
+[EGLPROC] eglGetSystemTimeNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeNV
+[EGLPROC] eglGetSystemTimeFrequencyNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeFrequencyNV
+[EGLPROC] eglGetSystemTimeNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeNV
+[EGLPROC] eglGetSystemTimeFrequencyNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeFrequencyNV
+[EGLPROC] eglGetSystemTimeNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeNV
+[EGLPROC] eglGetSystemTimeFrequencyNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeFrequencyNV
+[EGLPROC] eglGetSystemTimeNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeNV
+[EGLPROC] eglGetSystemTimeFrequencyNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeFrequencyNV
+[EGLPROC] eglGetSystemTimeNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeNV
+[EGLPROC] eglGetSystemTimeFrequencyNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeFrequencyNV
+[EGLPROC] eglGetSystemTimeNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeNV
+[EGLPROC] eglGetSystemTimeFrequencyNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeFrequencyNV
+[EGLPROC] eglGetSystemTimeNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeNV
+[EGLPROC] eglGetSystemTimeFrequencyNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeFrequencyNV
+[EGLPROC] eglGetSystemTimeNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeNV
+[EGLPROC] eglGetSystemTimeFrequencyNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeFrequencyNV
+[EGLPROC] eglGetSystemTimeNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeNV
+[EGLPROC] eglGetSystemTimeFrequencyNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeFrequencyNV
+[EGLPROC] eglGetSystemTimeNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeNV
+[EGLPROC] eglGetSystemTimeFrequencyNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeFrequencyNV
+[EGLPROC] eglGetSystemTimeNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeNV
+[EGLPROC] eglGetSystemTimeFrequencyNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeFrequencyNV
+[EGLPROC] eglGetSystemTimeNV -> NULL
+eglGetProcAddress: unimplemented: eglGetSystemTimeNV
+[UN-REFL] getMethodID java/lang/Class.forName (Ljava/lang/String;)Ljava/lang/Object;
+[UN-REFL] call Class.forName com/glu/plugins/AJTGameInfo
+[UN-REFL] getMethodID com/glu/plugins/AJTGameInfo.GetFilesPath ()Ljava/lang/String;
+[UN] prepare done
+[UN] nativeResume
+[FMOD] fmodInitJni -> 1
+[FMOD] audio pump started
+[SDLEV] type=17
+[SDLEV] type=5
+[UN-TOUCH] id=0 action=0 x=461 y=620 t=956077262 src=ADDR 
+[UN-TOUCH] id=0 action=2 x=461 y=619 t=956077263 src=ADDR 
+[UN-TOUCH] id=0 action=2 x=462 y=618 t=956077263 src=ADDR 
+[UN-TOUCH] id=0 action=2 x=462 y=616 t=956077263 src=ADDR 
+[UN-TOUCH] id=0 action=2 x=462 y=613 t=956077263 src=ADDR 
+[SDLEV] type=6
+[UN-TOUCH] id=0 action=1 x=462 y=613 t=956077263 src=ADDR 
+[UN-TILT] row=0 invx=0 invy=1 (portrait=0 panel-rot=1)
+Home directory /media/cryptofs/apps/usr/palm/applications/com.apkenv.robocop not ours.
+[AudioTrack] open rate=24000 ch=2 ring=32768 sdlframes=512
+[FMOD] init rate=24000 dspLen=512 dspNum=4 chunk=2048 track=8192
+[UN-REFL] getMethodID java/lang/Class.forName (Ljava/lang/String;)Ljava/lang/Object;
+[UN-REFL] call Class.forName com/glu/plugins/AJTUtil
+[UN-REFL] getMethodID com/glu/plugins/AJTUtil.GetProperty (Ljava/lang/String;)Ljava/lang/String;
+[UN-REFL] call AJTUtil.GetProperty BUILD_TYPE
+[UN-JNI] UNHANDLED void setScreenSize(IIZ)V
+[UN] nativeRender #1 -> 1
+[UN] nativeRender #2 -> 1
+[UN] nativeRender #3 -> 1
+[UN-REFL] getMethodID java/lang/Class.forName (Ljava/lang/String;)Ljava/lang/Object;
+[UN-REFL] call Class.forName com/glu/plugins/AJTUI
+[UN-REFL] getMethodID com/glu/plugins/AJTUI.StartIndeterminateProgress (I)V
+[UN-JAVA] unanswered static Void com/glu/plugins/AJTUI.StartIndeterminateProgress(I)V
+[UN-REFL] getMethodID java/lang/Class.forName (Ljava/lang/String;)Ljava/lang/Object;
+[UN-REFL] call Class.forName com/glu/plugins/AJavaTools
+[UN-REFL] getMethodID com/glu/plugins/AJavaTools.Init (Z)V
+[UN-JAVA] unanswered static Void com/glu/plugins/AJavaTools.Init(Z)V
+[UN-REFL] getMethodID java/lang/Class.forName (Ljava/lang/String;)Ljava/lang/Object;
+[UN-REFL] call Class.forName com/glu/plugins/astats/AStats
+[UN-REFL] getMethodID com/glu/plugins/astats/AStats.init (Z)V
+[UN-JAVA] unanswered static Void com/glu/plugins/astats/AStats.init(Z)V
+[UN-REFL] getMethodID java/lang/Class.forName (Ljava/lang/String;)Ljava/lang/Object;
+[UN-REFL] call Class.forName com/glu/plugins/astats/unity/UnityAStatsFactory
+[UN-REFL] getMethodID com/glu/plugins/AJTUtil.GetRunCount ()I
+[UN-REFL] getMethodID com/glu/plugins/astats/unity/UnityAStatsFactory.initAdX (ZZ)V
+[UN-JAVA] unanswered static Void com/glu/plugins/astats/unity/UnityAStatsFactory.initAdX(ZZ)V
+[UN-REFL] getMethodID java/lang/Class.forName (Ljava/lang/String;)Ljava/lang/Object;
+[UN-REFL] call Class.forName com/glu/plugins/AJTDeviceInfo
+[UN-REFL] getMethodID com/glu/plugins/AJTDeviceInfo.IsDeviceRooted ()Z
+[UN-REFL] getMethodID com/glu/plugins/AJTUtil.GetProperty (Ljava/lang/String;)Ljava/lang/String;
+[UN-REFL] call AJTUtil.GetProperty KONTAGENT_KEY_LIVE
+[UN-REFL] getMethodID com/glu/plugins/AJTUtil.GetProperty (Ljava/lang/String;)Ljava/lang/String;
+[UN-REFL] call AJTUtil.GetProperty FACEBOOK_APPID
+[UN-REFL] getMethodID java/lang/Class.forName (Ljava/lang/String;)Ljava/lang/Object;
+[UN-REFL] call Class.forName com/glu/plugins/astats/unity/UnityAStatsFactory
+[UN-REFL] getMethodID com/glu/plugins/astats/unity/UnityAStatsFactory.initNanigans (Ljava/lang/String;Ljava/lang/String;ZZ)V
+[UN-JAVA] unanswered static Void com/glu/plugins/astats/unity/UnityAStatsFactory.initNanigans(Ljava/lang/String;Ljava/lang/String;ZZ)V
+[UN-REFL] getMethodID com/glu/plugins/AJTUtil.GetProperty (Ljava/lang/String;)Ljava/lang/String;
+[UN-REFL] call AJTUtil.GetProperty MAT_PACKAGE
+[UN-REFL] getMethodID com/glu/plugins/AJTUtil.GetProperty (Ljava/lang/String;)Ljava/lang/String;
+[UN-REFL] call AJTUtil.GetProperty MAT_KEY
+[UN-REFL] getMethodID com/glu/plugins/AJTUtil.GetProperty (Ljava/lang/String;)Ljava/lang/String;
+[UN-REFL] call AJTUtil.GetProperty GWALLET_SKU
+[UN-REFL] getMethodID java/lang/Class.forName (Ljava/lang/String;)Ljava/lang/Object;
+[UN-REFL] call Class.forName com/glu/plugins/anotificationmanager/ANotificationManager
+[UN-REFL] getMethodID com/glu/plugins/anotificationmanager/ANotificationManager.Init (ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+[UN-JAVA] unanswered static Void com/glu/plugins/anotificationmanager/ANotificationManager.Init(ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+[UN-REFL] getMethodID java/lang/Class.forName (Ljava/lang/String;)Ljava/lang/Object;
+[UN-REFL] call Class.forName com/glu/plugins/aads/AAds
+[UN-REFL] getMethodID com/glu/plugins/aads/AAds.init (Z)V
+[UN-JAVA] unanswered static Void com/glu/plugins/aads/AAds.init(Z)V
+[UN-REFL] getMethodID com/glu/plugins/AJTUtil.GetProperty (Ljava/lang/String;)Ljava/lang/String;
+[UN-REFL] call AJTUtil.GetProperty OFFER_WALL_ADVERTIZER
+[UN-REFL] getMethodID com/glu/plugins/AJTUtil.GetProperty (Ljava/lang/String;)Ljava/lang/String;
+[UN-REFL] call AJTUtil.GetProperty TAPJOY_SUPPORTED_PLACEMENTS
+[UN-REFL] getMethodID com/glu/plugins/AJTUtil.GetProperty (Ljava/lang/String;)Ljava/lang/String;
+[UN-REFL] call AJTUtil.GetProperty AADS_ADVERTISING_FACEBOOK_SUPPORTED_PLACEMENTS
+[UN-REFL] getMethodID java/lang/Class.forName (Ljava/lang/String;)Ljava/lang/Object;
+[UN-REFL] call Class.forName com/glu/plugins/aads/unity/UnityAdsFactory
+[UN-REFL] getMethodID com/glu/plugins/aads/unity/UnityAdsFactory.createAdvertising (Ljava/lang/String;[Ljava/lang/String;Z)Ljava/lang/Object;
+[UN-JAVA] unanswered static Object com/glu/plugins/aads/unity/UnityAdsFactory.createAdvertising(Ljava/lang/String;[Ljava/lang/String;Z)Ljava/lang/Object;
+[UN-REFL] getMethodID com/glu/plugins/AJTUtil.GetProperty (Ljava/lang/String;)Ljava/lang/String;
+[UN-REFL] call AJTUtil.GetProperty PLAYHAVEN_TOKEN
+[UN-REFL] getMethodID com/glu/plugins/AJTUtil.GetProperty (Ljava/lang/String;)Ljava/lang/String;
+[UN-REFL] call AJTUtil.GetProperty PLAYHAVEN_SECRET
+[UN-REFL] getMethodID java/lang/Class.forName (Ljava/lang/String;)Ljava/lang/Object;
+[UN-REFL] call Class.forName com/glu/plugins/aads/unity/UnityAdsFactory
+[UN-REFL] getMethodID com/glu/plugins/aads/unity/UnityAdsFactory.createPlayHaven (Ljava/lang/String;[Ljava/lang/String;Z)V
+[UN-JAVA] unanswered static Void com/glu/plugins/aads/unity/UnityAdsFactory.createPlayHaven(Ljava/lang/String;[Ljava/lang/String;Z)V
+[UN-JAVA] unanswered static Void com/glu/plugins/AUnityInstaller/UnityLauncherActivityHelper.addStaticListener(Ljava/lang/String;)V
+[UN-REFL] getMethodID com/glu/plugins/AJTUtil.GetProperty (Ljava/lang/String;)Ljava/lang/String;
+[UN-REFL] call AJTUtil.GetProperty CHARTBOOST_APP_ID
+[UN-REFL] getMethodID com/glu/plugins/AJTUtil.GetProperty (Ljava/lang/String;)Ljava/lang/String;
+[UN-REFL] call AJTUtil.GetProperty CHARTBOOST_APP_SIGNATURE
+[UN-REFL] getMethodID java/lang/Class.forName (Ljava/lang/String;)Ljava/lang/Object;
+[UN-REFL] call Class.forName com/glu/plugins/aads/unity/UnityPlatformEnvironment
+[UN-REFL] getConstructorID com/glu/plugins/aads/unity/UnityPlatformEnvironment.<init> ()V
+[UN-REFL] new com/glu/plugins/aads/unity/UnityPlatformEnvironment.<init> ()V
+[UN-REFL] getMethodID java/lang/Class.forName (Ljava/lang/String;)Ljava/lang/Object;
+[UN-REFL] call Class.forName com/glu/plugins/aads/chartboost/ChartboostGlu
+[UN-REFL] getMethodID com/glu/plugins/aads/unity/UnityPlatformEnvironment.getClass ()Ljava/lang/Object;
+[UN-REFL] getMethodID java/lang/Class.getName ()Ljava/lang/String;
+[UN-REFL] call Class.getName com.glu.plugins.aads.unity.UnityPlatformEnvironment
+[UN-REFL] getMethodID com/glu/plugins/aads/chartboost/ChartboostGlu.init (Lcom.glu.plugins.aads.unity.UnityPlatformEnvironment;Ljava/lang/String;Ljava/lang/String;)V
+[UN-JAVA] unanswered static Void com/glu/plugins/aads/chartboost/ChartboostGlu.init(Lcom.glu.plugins.aads.unity.UnityPlatformEnvironment;Ljava/lang/String;Ljava/lang/String;)V
+[UN-REFL] getMethodID com/glu/plugins/AJTUtil.GetProperty (Ljava/lang/String;)Ljava/lang/String;
+[UN-REFL] call AJTUtil.GetProperty TAPJOY_INTERSTITIAL_TIMEOUT_SECONDS
+[UN-REFL] getMethodID com/glu/plugins/AJTUtil.GetProperty (Ljava/lang/String;)Ljava/lang/String;
+[UN-REFL] call AJTUtil.GetProperty TAPJOY_APPID
+[UN-REFL] getMethodID com/glu/plugins/AJTUtil.GetProperty (Ljava/lang/String;)Ljava/lang/String;
+[UN-REFL] call AJTUtil.GetProperty TAPJOY_SECRETKEY
+[UN-REFL] getMethodID java/lang/Class.forName (Ljava/lang/String;)Ljava/lang/Object;
+[UN-REFL] call Class.forName com/glu/plugins/aads/unity/UnityPlatformEnvironment
+[UN-REFL] getConstructorID com/glu/plugins/aads/unity/UnityPlatformEnvironment.<init> ()V
+[UN-REFL] new com/glu/plugins/aads/unity/UnityPlatformEnvironment.<init> ()V
+[UN-REFL] getMethodID java/lang/Class.forName (Ljava/lang/String;)Ljava/lang/Object;
+[UN-REFL] call Class.forName com/glu/plugins/aads/unity/UnityTapjoyCallbacks
+[UN-REFL] getConstructorID com/glu/plugins/aads/unity/UnityTapjoyCallbacks.<init> (Ljava/lang/String;)V
+[UN-REFL] new com/glu/plugins/aads/unity/UnityTapjoyCallbacks.<init> (Ljava/lang/String;)V
+[UN-REFL] getMethodID java/lang/Class.forName (Ljava/lang/String;)Ljava/lang/Object;
+[UN-REFL] call Class.forName com/glu/plugins/aads/tapjoy/TapjoyGlu
+[UN-REFL] getMethodID com/glu/plugins/aads/unity/UnityPlatformEnvironment.getClass ()Ljava/lang/Object;
+[UN-REFL] getMethodID java/lang/Class.getName ()Ljava/lang/String;
+[UN-REFL] call Class.getName com.glu.plugins.aads.unity.UnityPlatformEnvironment
+[UN-REFL] getMethodID com/glu/plugins/aads/unity/UnityTapjoyCallbacks.getClass ()Ljava/lang/Object;
+[UN-REFL] getMethodID java/lang/Class.getName ()Ljava/lang/String;
+[UN-REFL] call Class.getName com.glu.plugins.aads.unity.UnityTapjoyCallbacks
+[UN-REFL] getMethodID com/glu/plugins/aads/tapjoy/TapjoyGlu.init (Lcom.glu.plugins.aads.unity.UnityPlatformEnvironment;Lcom.glu.plugins.aads.unity.UnityTapjoyCallbacks;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;I)V
+[UN-JAVA] unanswered static Void com/glu/plugins/aads/tapjoy/TapjoyGlu.init(Lcom.glu.plugins.aads.unity.UnityPlatformEnvironment;Lcom.glu.plugins.aads.unity.UnityTapjoyCallbacks;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;I)V
+[UN-REFL] getMethodID com/glu/plugins/AJTUtil.GetProperty (Ljava/lang/String;)Ljava/lang/String;
+[UN-REFL] call AJTUtil.GetProperty SPONSOR_PAY_APPID_STAGE
+[UN-REFL] getMethodID com/glu/plugins/AJTUtil.GetProperty (Ljava/lang/String;)Ljava/lang/String;
+[UN-REFL] call AJTUtil.GetProperty SPONSOR_PAY_APPID_LIVE
+[UN-REFL] getMethodID com/glu/plugins/AJTUtil.GetProperty (Ljava/lang/String;)Ljava/lang/String;
+[UN-REFL] call AJTUtil.GetProperty SPONSOR_PAY_SECURITY_TOKEN_STAGE
+[UN-REFL] getMethodID com/glu/plugins/AJTUtil.GetProperty (Ljava/lang/String;)Ljava/lang/String;
+[UN-REFL] call AJTUtil.GetProperty SPONSOR_PAY_SECURITY_TOKEN_LIVE
+[UN-REFL] getMethodID java/lang/Class.forName (Ljava/lang/String;)Ljava/lang/Object;
+[UN-REFL] call Class.forName com/glu/plugins/aads/unity/UnityGifting
+[UN-REFL] getMethodID java/lang/Class.forName (Ljava/lang/String;)Ljava/lang/Object;
+[UN-REFL] call Class.forName com/glu/plugins/aads/gifting/Gifting
+[UN-REFL] getMethodID com/glu/plugins/AJTUtil.GetProperty (Ljava/lang/String;)Ljava/lang/String;
+[UN-REFL] call AJTUtil.GetProperty GIFTING_SERVER_URL
+[UN-REFL] getMethodID com/glu/plugins/aads/unity/UnityGifting.init (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+[UN-JAVA] unanswered static Void com/glu/plugins/aads/unity/UnityGifting.init(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+[UN-REFL] getMethodID com/glu/plugins/AJTUtil.GetProperty (Ljava/lang/String;)Ljava/lang/String;
+[UN-REFL] call AJTUtil.GetProperty GIFTING_SUPPORTED_COUNTRIES
+[UN-REFL] getMethodID com/glu/plugins/AJTDeviceInfo.IsGluDebug ()Z
+[UN-REFL] getMethodID com/glu/plugins/AJTGameInfo.GetPackageName ()Ljava/lang/String;
+[UN-REFL] getMethodID com/glu/plugins/AJTUtil.GetProperty (Ljava/lang/String;)Ljava/lang/String;
+[UN-REFL] call AJTUtil.GetProperty GWALLET_SKU
+[UN-REFL] getMethodID com/glu/plugins/AJTDeviceInfo.GetAndroidID ()Ljava/lang/String;
+[UN-REFL] getMethodID com/glu/plugins/AJTUtil.GetProperty (Ljava/lang/String;)Ljava/lang/String;
+[UN-REFL] call AJTUtil.GetProperty ADCOLONY_APPID
+[UN-REFL] getMethodID com/glu/plugins/AJTUtil.GetProperty (Ljava/lang/String;)Ljava/lang/String;
+[UN-JAVA] unanswered static Void com/glu/plugins/aads/unity/UnityAdsFactory.createVideoAds(Ljava/lang/String;[Ljava/lang/String;ZLjava/lang/String;)V
+[UN-JAVA] unanswered static Void com/glu/plugins/asocial/ASocial.Init(Z)V
+[UN-JAVA] unanswered static Void com/glu/plugins/asocial/facebook/FacebookGlu.Init(Ljava/lang/String;)V
+Supported: 1
+[UN-JAVA] unanswered Void com/glu/plugins/ainapppurchase/unity/UnityAInAppPurchase.init()V
+JCZ --> Updating quest count
+[UN-JAVA] unanswered static Void com/glu/plugins/asocial/playgameservices/PlayGameServicesGlu.CountOpenQuests()V
+[UN-JAVA] unanswered static Void com/glu/plugins/asocial/playgameservices/PlayGameServicesGlu.QuestRewardUnclaimed()V
+[UN-JAVA] unanswered static Void com/glu/plugins/astats/flurry/FlurryGlu.startSession(Ljava/lang/String;)V
+[UN-JAVA] unanswered static Void com/glu/plugins/AJTUtil.VerifySignature()V
+[UN-WWW] #817444672 http://glusvn.s3.amazonaws.com/robocop-live/google/android/ForcedUpdate.xml -> java.net.UnknownHostException: Unable to resolve host "glusvn.s3.amazonaws.com": No address associated with hostname
+[UN-JNI] UNHANDLED int getInternetReachability()I
+[UN-WWW] #817585744 http://glusvn.s3.amazonaws.com/robocop-live/google/android/RBC_20150129-233940-r317417/ABTesting.xml -> java.net.UnknownHostException: Unable to resolve host "glusvn.s3.amazonaws.com": No address associated with hostname
+[UN-WWW] #817752864 file://index.version -> java.io.FileNotFoundException: index.version (No such file or directory)
+[UN-WWW] #817653568 file:///media/internal/.apkenv/robocop.apk/cache/RBC_20150129-233940-r317417/index.version -> ok
+[UN-WWW] #817653568 32 bytes
+apkAddCentralDirectory : Unable to parse '/media/internal/.apkenv/robocop.apk'
+pthread_create(thread=ADDR, attr=(nil), start_routine=ADDR, arg=ADDR)
+[PTHREAD] >>> start ktid=30086 tid=1019229296 routine=ADDR
+apkAddCentralDirectory : Unable to parse '/media/internal/.apkenv/robocop.apk'
+apkAddCentralDirectory : Unable to parse '/media/internal/.apkenv/robocop.apk'
+apkAddCentralDirectory : Unable to parse '/media/internal/.apkenv/robocop.apk'
+apkAddCentralDirectory : Unable to parse '/media/internal/.apkenv/robocop.apk'
+apkAddCentralDirectory : Unable to parse '/media/internal/.apkenv/robocop.apk'
+apkAddCentralDirectory : Unable to parse '/media/internal/.apkenv/robocop.apk'
+apkAddCentralDirectory : Unable to parse '/media/internal/.apkenv/robocop.apk'
+apkAddCentralDirectory : Unable to parse '/media/internal/.apkenv/robocop.apk'
+apkAddCentralDirectory : Unable to parse '/media/internal/.apkenv/robocop.apk'
+apkAddCentralDirectory : Unable to parse '/media/internal/.apkenv/robocop.apk'
+apkAddCentralDirectory : Unable to parse '/media/internal/.apkenv/robocop.apk'
+apkAddCentralDirectory : Unable to parse '/media/internal/.apkenv/robocop.apk'
+apkAddCentralDirectory : Unable to parse '/media/internal/.apkenv/robocop.apk'
+apkAddCentralDirectory : Unable to parse '/media/internal/.apkenv/robocop.apk'
+apkAddCentralDirectory : Unable to parse '/media/internal/.apkenv/robocop.apk'
+[UN-JAVA] unanswered static Void com/glu/plugins/AJTUI.StopIndeterminateProgress()V
+[SDLHB] input_update call=120 ev_total=8 ev_since=8 motion_since=5
+[UN-JAVA] unanswered static Void com/glu/plugins/anotificationmanager/ANotificationManager.SetEnabled(Z)V
+******* AndroidQualitySettings **********
+*** gpu name: Adreno (TM) 220
+*** gpu memory: 106
+*** shader level: 30
+*** cpu cores: 1
+*** sys memory: 918
+*****************************************
+[SDLHB] input_update call=240 ev_total=8 ev_since=0 motion_since=0
+[UN-JAVA] unanswered static Void com/glu/plugins/astats/flurry/FlurryGlu.logEvent(Ljava/lang/String;[Ljava/lang/String;Z)V
+[UN-JAVA] unanswered static Void com/glu/plugins/astats/nanigans/GluNanigans.trackEvent(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+[HOSTLIB] mono P/Invoke fallback: 'gwallet' -> libgwallet.so loaded
+[HOSTLIB] libgwallet.so: JNI_OnLoad -> ADDR
+[UN-JNI] UNHANDLED staticobj getExternalStorageDirectory()Ljava/io/File;
+[UN-JNI] UNHANDLED obj toString()Ljava/lang/String;
+[UN-JNI] GetStringUTFChars(NULL) -> ""
+[UN-JNI] UNHANDLED bool exists()Z
+[UN-JNI] UNHANDLED obj getSystemService(Ljava/lang/String;)Ljava/lang/Object;
+[UN-JNI] UNHANDLED obj getDeviceId()Ljava/lang/String;
+[UN-JNI] UNHANDLED obj getContentResolver()Landroid/content/ContentResolver;
+[UN-JNI] UNHANDLED staticobj getString(Landroid/content/ContentResolver;Ljava/lang/String;)Ljava/lang/String;
+[UN-JNI] UNHANDLED obj getNetworkOperatorName()Ljava/lang/String;
+[UN-JNI] UNHANDLED staticobj getExternalStorageState()Ljava/lang/String;
+[UN-JNI] GetStringUTFChars(NULL) -> ""
+[UN-JNI] UNHANDLED staticobj get(Landroid/content/Context;)Landroid/accounts/AccountManager;
+[UN-JNI] UNHANDLED obj getAccountsByType(Ljava/lang/String;)[Landroid/accounts/Account;
+[UN-JAVA] unanswered static Void com/glu/plugins/aads/playhaven/PlayHavenGlu.show(Ljava/lang/String;)V
+JAM SaveToCloud()
+Supported: 1
+JCZ --> Cloud Save --> Not taking screenshot
+Adding to DataPendingSave
+[UN-JAVA] unanswered Object com/unity3d/player/UnityPlayer.getSystemService(Ljava/lang/String;)Ljava/lang/Object;
+[UN-WWW] #16242336 file:///media/internal/.apkenv/robocop.apk/cache/RBC_20150129-233940-r317417/dlc_locations_iran.version -> java.io.FileNotFoundException: /media/internal/.apkenv/robocop.apk/cache/RBC_20150129-233940-r317417/dlc_locations_iran.version (No such file or directory)
+[UN-WWW] #1032769008 file:///media/internal/.apkenv/robocop.apk/cache/RBC_20150129-233940-r317417/dlc_weapon_grenadelauncher.version -> java.io.FileNotFoundException: /media/internal/.apkenv/robocop.apk/cache/RBC_20150129-233940-r317417/dlc_weapon_grenadelauncher.version (No such file or directory)
+[UN-WWW] #1030757952 file:///media/internal/.apkenv/robocop.apk/cache/RBC_20150129-233940-r317417/dlc_weapon_rocketlauncher.version -> java.io.FileNotFoundException: /media/internal/.apkenv/robocop.apk/cache/RBC_20150129-233940-r317417/dlc_weapon_rocketlauncher.version (No such file or directory)
+[UN-WWW] #1032717472 file:///media/internal/.apkenv/robocop.apk/cache/RBC_20150129-233940-r317417/dlc_weapon_lasergun.version -> java.io.FileNotFoundException: /media/internal/.apkenv/robocop.apk/cache/RBC_20150129-233940-r317417/dlc_weapon_lasergun.version (No such file or directory)
+[UN-WWW] #1032720704 file:///media/internal/.apkenv/robocop.apk/cache/RBC_20150129-233940-r317417/dlc_weapon_tesla.version -> java.io.FileNotFoundException: /media/internal/.apkenv/robocop.apk/cache/RBC_20150129-233940-r317417/dlc_weapon_tesla.version (No such file or directory)
+[UN-WWW] #15164512 file:///media/internal/.apkenv/robocop.apk/cache/RBC_20150129-233940-r317417/dlc_costumes_gold.version -> java.io.FileNotFoundException: /media/internal/.apkenv/robocop.apk/cache/RBC_20150129-233940-r317417/dlc_costumes_gold.version (No such file or directory)
+[UN-WWW] #16530160 file:///media/internal/.apkenv/robocop.apk/cache/RBC_20150129-233940-r317417/dlc_costumes_navy.version -> java.io.FileNotFoundException: /media/internal/.apkenv/robocop.apk/cache/RBC_20150129-233940-r317417/dlc_costumes_navy.version (No such file or directory)
+[UN-WWW] #17074816 file:///media/internal/.apkenv/robocop.apk/cache/RBC_20150129-233940-r317417/dlc_costumes_iran.version -> java.io.FileNotFoundException: /media/internal/.apkenv/robocop.apk/cache/RBC_20150129-233940-r317417/dlc_costumes_iran.version (No such file or directory)
+[UN-WWW] #3325344 file:///media/internal/.apkenv/robocop.apk/cache/RBC_20150129-233940-r317417/dlc_characters.version -> java.io.FileNotFoundException: /media/internal/.apkenv/robocop.apk/cache/RBC_20150129-233940-r317417/dlc_characters.version (No such file or directory)
+[UN-WWW] #3004768 file:///media/internal/.apkenv/robocop.apk/cache/RBC_20150129-233940-r317417/dlc_costumes_arctic.version -> java.io.FileNotFoundException: /media/internal/.apkenv/robocop.apk/cache/RBC_20150129-233940-r317417/dlc_costumes_arctic.version (No such file or directory)
+[UN-WWW] #16525120 file:///media/internal/.apkenv/robocop.apk/cache/RBC_20150129-233940-r317417/dlc_costumes_yellow.version -> java.io.FileNotFoundException: /media/internal/.apkenv/robocop.apk/cache/RBC_20150129-233940-r317417/dlc_costumes_yellow.version (No such file or directory)
+[UN-WWW] #15165536 jar:file:///media/cryptofs/apps/usr/palm/applications/com.apkenv.robocop/android/extras/main.1309.com.glu.robocop.obb!/assets/AssetBundles/dlc_locations_iran.version -> ok
+[UN-WWW] #15165536 33 bytes
+[UN-WWW] #1030800912 jar:file:///media/cryptofs/apps/usr/palm/applications/com.apkenv.robocop/android/extras/main.1309.com.glu.robocop.obb!/assets/AssetBundles/dlc_weapon_grenadelauncher.version -> ok
+[UN-WWW] #1030800912 33 bytes
+[UN-WWW] #1030880096 jar:file:///media/cryptofs/apps/usr/palm/applications/com.apkenv.robocop/android/extras/main.1309.com.glu.robocop.obb!/assets/AssetBundles/dlc_weapon_rocketlauncher.version -> ok
+[UN-WWW] #1030880096 33 bytes
+[UN-WWW] #1029105024 jar:file:///media/cryptofs/apps/usr/palm/applications/com.apkenv.robocop/android/extras/main.1309.com.glu.robocop.obb!/assets/AssetBundles/dlc_weapon_lasergun.version -> ok
+[UN-WWW] #1029105024 33 bytes
+[SDLHB] input_update call=360 ev_total=8 ev_since=0 motion_since=0
+[UN-WWW] #1031302880 jar:file:///media/cryptofs/apps/usr/palm/applications/com.apkenv.robocop/android/extras/main.1309.com.glu.robocop.obb!/assets/AssetBundles/dlc_weapon_tesla.version -> ok
+[UN-WWW] #1031302880 33 bytes
+The referenced script on this Behaviour is missing!
+[UN-WWW] #1030594080 jar:file:///media/cryptofs/apps/usr/palm/applications/com.apkenv.robocop/android/extras/main.1309.com.glu.robocop.obb!/assets/AssetBundles/dlc_costumes_gold.version -> ok
+[UN-WWW] #1030594080 33 bytes
+[UN-JNI] UNHANDLED void hideSoftInput()V
+[PTHREAD] setstacksize(8192) too small for a glibc thread -> 131072 (bionic sizes stacks for the thread's own frames only)
+pthread_create(thread=ADDR, attr=ADDR, start_routine=ADDR, arg=ADDR)
+[PTHREAD] >>> start ktid=30303 tid=892499056 routine=ADDR
+[UN-WWW] #817448000 http://glusvn.s3.amazonaws.com/robocop-live/google/android/ForcedUpdate.xml -> java.net.UnknownHostException: Unable to resolve host "glusvn.s3.amazonaws.com": No address associated with hostname
+[UN-WWW] #1025224960 jar:file:///media/cryptofs/apps/usr/palm/applications/com.apkenv.robocop/android/extras/main.1309.com.glu.robocop.obb!/assets/AssetBundles/dlc_costumes_navy.version -> ok
+[UN-WWW] #1025224960 33 bytes
+unable to locate a PlayHavenManager in the scene
+power: Hard, suit: Easy, req: Easy, diff: Easy
+JCZ --> Updating quest count
+JCZ --> Updating quest count
+[UN-JAVA] unanswered Boolean com/glu/plugins/ainapppurchase/unity/UnityAInAppPurchase.isUserCanChooseAmountSupported()Z
+[UN-JAVA] unanswered static Void com/glu/plugins/asocial/playgameservices/PlayGameServicesGlu.ShowAcceptQuestUI()V
+JAM SaveToCloud()
+Supported: 1
+JCZ --> Cloud Save --> Not taking screenshot
+SaveToCloud
+[UN-JAVA] unanswered static Void com/glu/plugins/asocial/playgameservices/PlayGameServicesGlu.saveToCloud(Ljava/lang/String;[B[III)V
+[UN-WWW] #1085068736 http://glusvn.s3.amazonaws.com/robocop-live/google/android/RBC_20150129-233940-r317417/ABTesting.xml -> java.net.UnknownHostException: Unable to resolve host "glusvn.s3.amazonaws.com": No address associated with hostname
+[UN-WWW] #1156246880 jar:file:///media/cryptofs/apps/usr/palm/applications/com.apkenv.robocop/android/extras/main.1309.com.glu.robocop.obb!/assets/AssetBundles/dlc_costumes_iran.version -> ok
+[UN-WWW] #1156246880 33 bytes
+[UN-WWW] #1073982240 jar:file:///media/cryptofs/apps/usr/palm/applications/com.apkenv.robocop/android/extras/main.1309.com.glu.robocop.obb!/assets/AssetBundles/dlc_characters.version -> ok
+[UN-WWW] #1073982240 33 bytes
+[UN-WWW] #1063039904 jar:file:///media/cryptofs/apps/usr/palm/applications/com.apkenv.robocop/android/extras/main.1309.com.glu.robocop.obb!/assets/AssetBundles/dlc_costumes_arctic.version -> ok
+[UN-WWW] #1063039904 33 bytes
+JCZ --> Snapshot --> Sending a cloud save w/ screen
+JAM SaveToCloud()
+Supported: 1
+[UN-WWW] #1063202240 jar:file:///media/cryptofs/apps/usr/palm/applications/com.apkenv.robocop/android/extras/main.1309.com.glu.robocop.obb!/assets/AssetBundles/dlc_costumes_yellow.version -> ok
+[UN-WWW] #1063202240 33 bytes
+JCZ --> Cloud Save --> Taking screenshot
+Adding to DataPendingSave
+apkAddCentralDirectory : Unable to parse '/media/internal/.apkenv/robocop.apk'
+apkAddCentralDirectory : Unable to parse '/media/internal/.apkenv/robocop.apk'
+C#: Loading TapjoyPlugin
+[UN-JAVA] unanswered static Void com/tapjoy/TapjoyConnectUnity.setHandlerClass(Ljava/lang/String;)V
+C#: UnitySendMessage directs to TapjoyPlugin
+[UN-WWW] #1085629856 jar:file:///media/cryptofs/apps/usr/palm/applications/com.apkenv.robocop/android/extras/main.1309.com.glu.robocop.obb!/assets/AssetBundles/dlc_locations_iran_59EC0F628CE570D00D0600CA5BE0EEF9.unity3d -> java.io.FileNotFoundException: JAR entry assets/AssetBundles/dlc_locations_iran_59EC0F628CE570D00D0600CA5BE0EEF9.unity3d not found in /media/cryptofs/apps/usr/palm/applications/com.apkenv.robocop/android/extras/main.1309.com.glu.robocop.obb
+[UN-JAVA] unanswered static Void com/glu/plugins/aads/chartboost/ChartboostGlu.show(Ljava/lang/String;)V
+You are trying to load data from a www stream which had the following error when downloading.
+java.io.FileNotFoundException: JAR entry assets/AssetBundles/dlc_locations_iran_59EC0F628CE570D00D0600CA5BE0EEF9.unity3d not found in /media/cryptofs/apps/usr/palm/applications/com.apkenv.robocop/android/extras/main.1309.com.glu.robocop.obb
+apkAddCentralDirectory : Unable to parse '/media/internal/.apkenv/robocop.apk'
+apkAddCentralDirectory : Unable to parse '/media/internal/.apkenv/robocop.apk'
+[UN-WWW] #1156237952 file:///media/internal/.apkenv/robocop.apk/cache/RBC_20150129-233940-r317417/dlc_locations_iran_59EC0F628CE570D00D0600CA5BE0EEF9.unity3d -> java.io.FileNotFoundException: /media/internal/.apkenv/robocop.apk/cache/RBC_20150129-233940-r317417/dlc_locations_iran_59EC0F628CE570D00D0600CA5BE0EEF9.unity3d (No such file or directory)
+You are trying to load data from a www stream which had the following error when downloading.
+java.io.FileNotFoundException: /media/internal/.apkenv/robocop.apk/cache/RBC_20150129-233940-r317417/dlc_locations_iran_59EC0F628CE570D00D0600CA5BE0EEF9.unity3d (No such file or directory)
+apkAddCentralDirectory : Unable to parse '/media/internal/.apkenv/robocop.apk'
+apkAddCentralDirectory : Unable to parse '/media/internal/.apkenv/robocop.apk'
+[UN-WWW] #1085145440 jar:file:///media/cryptofs/apps/usr/palm/applications/com.apkenv.robocop/android/extras/main.1309.com.glu.robocop.obb!/assets/AssetBundles/dlc_weapon_grenadelauncher_FA48382094B43BED8845E179C0B3335C.unity3d -> java.io.FileNotFoundException: JAR entry assets/AssetBundles/dlc_weapon_grenadelauncher_FA48382094B43BED8845E179C0B3335C.unity3d not found in /media/cryptofs/apps/usr/palm/applications/com.apkenv.robocop/android/extras/main.1309.com.glu.robocop.obb
+You are trying to load data from a www stream which had the following error when downloading.
+java.io.FileNotFoundException: JAR entry assets/AssetBundles/dlc_weapon_grenadelauncher_FA48382094B43BED8845E179C0B3335C.unity3d not found in /media/cryptofs/apps/usr/palm/applications/com.apkenv.robocop/android/extras/main.1309.com.glu.robocop.obb
+apkAddCentralDirectory : Unable to parse '/media/internal/.apkenv/robocop.apk'
+apkAddCentralDirectory : Unable to parse '/media/internal/.apkenv/robocop.apk'
+[UN-WWW] #1044779552 file:///media/internal/.apkenv/robocop.apk/cache/RBC_20150129-233940-r317417/dlc_weapon_grenadelauncher_FA48382094B43BED8845E179C0B3335C.unity3d -> java.io.FileNotFoundException: /media/internal/.apkenv/robocop.apk/cache/RBC_20150129-233940-r317417/dlc_weapon_grenadelauncher_FA48382094B43BED8845E179C0B3335C.unity3d (No such file or directory)
+You are trying to load data from a www stream which had the following error when downloading.
+java.io.FileNotFoundException: /media/internal/.apkenv/robocop.apk/cache/RBC_20150129-233940-r317417/dlc_weapon_grenadelauncher_FA48382094B43BED8845E179C0B3335C.unity3d (No such file or directory)
+apkAddCentralDirectory : Unable to parse '/media/internal/.apkenv/robocop.apk'
+apkAddCentralDirectory : Unable to parse '/media/internal/.apkenv/robocop.apk'
+[UN-WWW] #1085578176 jar:file:///media/cryptofs/apps/usr/palm/applications/com.apkenv.robocop/android/extras/main.1309.com.glu.robocop.obb!/assets/AssetBundles/dlc_weapon_rocketlauncher_F540B8F33DAB32619559EEE046C522AA.unity3d -> java.io.FileNotFoundException: JAR entry assets/AssetBundles/dlc_weapon_rocketlauncher_F540B8F33DAB32619559EEE046C522AA.unity3d not found in /media/cryptofs/apps/usr/palm/applications/com.apkenv.robocop/android/extras/main.1309.com.glu.robocop.obb
+You are trying to load data from a www stream which had the following error when downloading.
+java.io.FileNotFoundException: JAR entry assets/AssetBundles/dlc_weapon_rocketlauncher_F540B8F33DAB32619559EEE046C522AA.unity3d not found in /media/cryptofs/apps/usr/palm/applications/com.apkenv.robocop/android/extras/main.1309.com.glu.robocop.obb
+apkAddCentralDirectory : Unable to parse '/media/internal/.apkenv/robocop.apk'
+apkAddCentralDirectory : Unable to parse '/media/internal/.apkenv/robocop.apk'
+[UN-WWW] #1083840256 file:///media/internal/.apkenv/robocop.apk/cache/RBC_20150129-233940-r317417/dlc_weapon_rocketlauncher_F540B8F33DAB32619559EEE046C522AA.unity3d -> java.io.FileNotFoundException: /media/internal/.apkenv/robocop.apk/cache/RBC_20150129-233940-r317417/dlc_weapon_rocketlauncher_F540B8F33DAB32619559EEE046C522AA.unity3d (No such file or directory)
+You are trying to load data from a www stream which had the following error when downloading.
+java.io.FileNotFoundException: /media/internal/.apkenv/robocop.apk/cache/RBC_20150129-233940-r317417/dlc_weapon_rocketlauncher_F540B8F33DAB32619559EEE046C522AA.unity3d (No such file or directory)
+apkAddCentralDirectory : Unable to parse '/media/internal/.apkenv/robocop.apk'
+apkAddCentralDirectory : Unable to parse '/media/internal/.apkenv/robocop.apk'
+[UN-WWW] #1145828272 jar:file:///media/cryptofs/apps/usr/palm/applications/com.apkenv.robocop/android/extras/main.1309.com.glu.robocop.obb!/assets/AssetBundles/dlc_weapon_lasergun_CBF9DDFA40D1C5DA61D345EDCA78F432.unity3d -> java.io.FileNotFoundException: JAR entry assets/AssetBundles/dlc_weapon_lasergun_CBF9DDFA40D1C5DA61D345EDCA78F432.unity3d not found in /media/cryptofs/apps/usr/palm/applications/com.apkenv.robocop/android/extras/main.1309.com.glu.robocop.obb
+You are trying to load data from a www stream which had the following error when downloading.
+java.io.FileNotFoundException: JAR entry assets/AssetBundles/dlc_weapon_lasergun_CBF9DDFA40D1C5DA61D345EDCA78F432.unity3d not found in /media/cryptofs/apps/usr/palm/applications/com.apkenv.robocop/android/extras/main.1309.com.glu.robocop.obb
+apkAddCentralDirectory : Unable to parse '/media/internal/.apkenv/robocop.apk'
+apkAddCentralDirectory : Unable to parse '/media/internal/.apkenv/robocop.apk'
+[UN-WWW] #1085145440 file:///media/internal/.apkenv/robocop.apk/cache/RBC_20150129-233940-r317417/dlc_weapon_lasergun_CBF9DDFA40D1C5DA61D345EDCA78F432.unity3d -> java.io.FileNotFoundException: /media/internal/.apkenv/robocop.apk/cache/RBC_20150129-233940-r317417/dlc_weapon_lasergun_CBF9DDFA40D1C5DA61D345EDCA78F432.unity3d (No such file or directory)
+You are trying to load data from a www stream which had the following error when downloading.
+java.io.FileNotFoundException: /media/internal/.apkenv/robocop.apk/cache/RBC_20150129-233940-r317417/dlc_weapon_lasergun_CBF9DDFA40D1C5DA61D345EDCA78F432.unity3d (No such file or directory)
+apkAddCentralDirectory : Unable to parse '/media/internal/.apkenv/robocop.apk'
+apkAddCentralDirectory : Unable to parse '/media/internal/.apkenv/robocop.apk'
+[UN-WWW] #1074115136 jar:file:///media/cryptofs/apps/usr/palm/applications/com.apkenv.robocop/android/extras/main.1309.com.glu.robocop.obb!/assets/AssetBundles/dlc_weapon_tesla_D6D9D6E6C4E9F85B452291D41F832B9B.unity3d -> java.io.FileNotFoundException: JAR entry assets/AssetBundles/dlc_weapon_tesla_D6D9D6E6C4E9F85B452291D41F832B9B.unity3d not found in /media/cryptofs/apps/usr/palm/applications/com.apkenv.robocop/android/extras/main.1309.com.glu.robocop.obb
+You are trying to load data from a www stream which had the following error when downloading.
+java.io.FileNotFoundException: JAR entry assets/AssetBundles/dlc_weapon_tesla_D6D9D6E6C4E9F85B452291D41F832B9B.unity3d not found in /media/cryptofs/apps/usr/palm/applications/com.apkenv.robocop/android/extras/main.1309.com.glu.robocop.obb
+apkAddCentralDirectory : Unable to parse '/media/internal/.apkenv/robocop.apk'
+[SDLHB] input_update call=480 ev_total=8 ev_since=0 motion_since=0
+apkAddCentralDirectory : Unable to parse '/media/internal/.apkenv/robocop.apk'
+[UN-WWW] #1076595968 file:///media/internal/.apkenv/robocop.apk/cache/RBC_20150129-233940-r317417/dlc_weapon_tesla_D6D9D6E6C4E9F85B452291D41F832B9B.unity3d -> java.io.FileNotFoundException: /media/internal/.apkenv/robocop.apk/cache/RBC_20150129-233940-r317417/dlc_weapon_tesla_D6D9D6E6C4E9F85B452291D41F832B9B.unity3d (No such file or directory)
+You are trying to load data from a www stream which had the following error when downloading.
+java.io.FileNotFoundException: /media/internal/.apkenv/robocop.apk/cache/RBC_20150129-233940-r317417/dlc_weapon_tesla_D6D9D6E6C4E9F85B452291D41F832B9B.unity3d (No such file or directory)
+apkAddCentralDirectory : Unable to parse '/media/internal/.apkenv/robocop.apk'
+apkAddCentralDirectory : Unable to parse '/media/internal/.apkenv/robocop.apk'
+[UN-WWW] #1062281024 jar:file:///media/cryptofs/apps/usr/palm/applications/com.apkenv.robocop/android/extras/main.1309.com.glu.robocop.obb!/assets/AssetBundles/dlc_costumes_gold_CB31CA36C85113C108B4BBE8159C2B41.unity3d -> java.io.FileNotFoundException: JAR entry assets/AssetBundles/dlc_costumes_gold_CB31CA36C85113C108B4BBE8159C2B41.unity3d not found in /media/cryptofs/apps/usr/palm/applications/com.apkenv.robocop/android/extras/main.1309.com.glu.robocop.obb
+You are trying to load data from a www stream which had the following error when downloading.
+java.io.FileNotFoundException: JAR entry assets/AssetBundles/dlc_costumes_gold_CB31CA36C85113C108B4BBE8159C2B41.unity3d not found in /media/cryptofs/apps/usr/palm/applications/com.apkenv.robocop/android/extras/main.1309.com.glu.robocop.obb
+apkAddCentralDirectory : Unable to parse '/media/internal/.apkenv/robocop.apk'
+apkAddCentralDirectory : Unable to parse '/media/internal/.apkenv/robocop.apk'
+[UN-WWW] #1074113440 file:///media/internal/.apkenv/robocop.apk/cache/RBC_20150129-233940-r317417/dlc_costumes_gold_CB31CA36C85113C108B4BBE8159C2B41.unity3d -> java.io.FileNotFoundException: /media/internal/.apkenv/robocop.apk/cache/RBC_20150129-233940-r317417/dlc_costumes_gold_CB31CA36C85113C108B4BBE8159C2B41.unity3d (No such file or directory)
+You are trying to load data from a www stream which had the following error when downloading.
+java.io.FileNotFoundException: /media/internal/.apkenv/robocop.apk/cache/RBC_20150129-233940-r317417/dlc_costumes_gold_CB31CA36C85113C108B4BBE8159C2B41.unity3d (No such file or directory)
+apkAddCentralDirectory : Unable to parse '/media/internal/.apkenv/robocop.apk'
+apkAddCentralDirectory : Unable to parse '/media/internal/.apkenv/robocop.apk'
+[UN-WWW] #1072060784 jar:file:///media/cryptofs/apps/usr/palm/applications/com.apkenv.robocop/android/extras/main.1309.com.glu.robocop.obb!/assets/AssetBundles/dlc_costumes_navy_7842A5707D50055AE932E80CB3D664A8.unity3d -> java.io.FileNotFoundException: JAR entry assets/AssetBundles/dlc_costumes_navy_7842A5707D50055AE932E80CB3D664A8.unity3d not found in /media/cryptofs/apps/usr/palm/applications/com.apkenv.robocop/android/extras/main.1309.com.glu.robocop.obb
+You are trying to load data from a www stream which had the following error when downloading.
+java.io.FileNotFoundException: JAR entry assets/AssetBundles/dlc_costumes_navy_7842A5707D50055AE932E80CB3D664A8.unity3d not found in /media/cryptofs/apps/usr/palm/applications/com.apkenv.robocop/android/extras/main.1309.com.glu.robocop.obb
+apkAddCentralDirectory : Unable to parse '/media/internal/.apkenv/robocop.apk'
+apkAddCentralDirectory : Unable to parse '/media/internal/.apkenv/robocop.apk'
+[UN-WWW] #1031090832 file:///media/internal/.apkenv/robocop.apk/cache/RBC_20150129-233940-r317417/dlc_costumes_navy_7842A5707D50055AE932E80CB3D664A8.unity3d -> java.io.FileNotFoundException: /media/internal/.apkenv/robocop.apk/cache/RBC_20150129-233940-r317417/dlc_costumes_navy_7842A5707D50055AE932E80CB3D664A8.unity3d (No such file or directory)
+You are trying to load data from a www stream which had the following error when downloading.
+java.io.FileNotFoundException: /media/internal/.apkenv/robocop.apk/cache/RBC_20150129-233940-r317417/dlc_costumes_navy_7842A5707D50055AE932E80CB3D664A8.unity3d (No such file or directory)
+[UN-WWW] #1085601344 file://index.version -> java.io.FileNotFoundException: index.version (No such file or directory)
+apkAddCentralDirectory : Unable to parse '/media/internal/.apkenv/robocop.apk'
+apkAddCentralDirectory : Unable to parse '/media/internal/.apkenv/robocop.apk'
+[UN-WWW] #1155731456 jar:file:///media/cryptofs/apps/usr/palm/applications/com.apkenv.robocop/android/extras/main.1309.com.glu.robocop.obb!/assets/AssetBundles/dlc_costumes_iran_AF95C4BD177CD109D6F53137CD4B1E02.unity3d -> java.io.FileNotFoundException: JAR entry assets/AssetBundles/dlc_costumes_iran_AF95C4BD177CD109D6F53137CD4B1E02.unity3d not found in /media/cryptofs/apps/usr/palm/applications/com.apkenv.robocop/android/extras/main.1309.com.glu.robocop.obb
+You are trying to load data from a www stream which had the following error when downloading.
+java.io.FileNotFoundException: JAR entry assets/AssetBundles/dlc_costumes_iran_AF95C4BD177CD109D6F53137CD4B1E02.unity3d not found in /media/cryptofs/apps/usr/palm/applications/com.apkenv.robocop/android/extras/main.1309.com.glu.robocop.obb
+apkAddCentralDirectory : Unable to parse '/media/internal/.apkenv/robocop.apk'
+apkAddCentralDirectory : Unable to parse '/media/internal/.apkenv/robocop.apk'
+[UN-WWW] #998835440 file:///media/internal/.apkenv/robocop.apk/cache/RBC_20150129-233940-r317417/dlc_costumes_iran_AF95C4BD177CD109D6F53137CD4B1E02.unity3d -> java.io.FileNotFoundException: /media/internal/.apkenv/robocop.apk/cache/RBC_20150129-233940-r317417/dlc_costumes_iran_AF95C4BD177CD109D6F53137CD4B1E02.unity3d (No such file or directory)
+You are trying to load data from a www stream which had the following error when downloading.
+java.io.FileNotFoundException: /media/internal/.apkenv/robocop.apk/cache/RBC_20150129-233940-r317417/dlc_costumes_iran_AF95C4BD177CD109D6F53137CD4B1E02.unity3d (No such file or directory)
+apkAddCentralDirectory : Unable to parse '/media/internal/.apkenv/robocop.apk'
+apkAddCentralDirectory : Unable to parse '/media/internal/.apkenv/robocop.apk'
+[UN-WWW] #998835440 jar:file:///media/cryptofs/apps/usr/palm/applications/com.apkenv.robocop/android/extras/main.1309.com.glu.robocop.obb!/assets/AssetBundles/dlc_characters_12B621433F4199A9EB3D680C756D16C7.unity3d -> java.io.FileNotFoundException: JAR entry assets/AssetBundles/dlc_characters_12B621433F4199A9EB3D680C756D16C7.unity3d not found in /media/cryptofs/apps/usr/palm/applications/com.apkenv.robocop/android/extras/main.1309.com.glu.robocop.obb
+You are trying to load data from a www stream which had the following error when downloading.
+java.io.FileNotFoundException: JAR entry assets/AssetBundles/dlc_characters_12B621433F4199A9EB3D680C756D16C7.unity3d not found in /media/cryptofs/apps/usr/palm/applications/com.apkenv.robocop/android/extras/main.1309.com.glu.robocop.obb
+apkAddCentralDirectory : Unable to parse '/media/internal/.apkenv/robocop.apk'
+apkAddCentralDirectory : Unable to parse '/media/internal/.apkenv/robocop.apk'
+[UN-WWW] #1074185760 file:///media/internal/.apkenv/robocop.apk/cache/RBC_20150129-233940-r317417/dlc_characters_12B621433F4199A9EB3D680C756D16C7.unity3d -> java.io.FileNotFoundException: /media/internal/.apkenv/robocop.apk/cache/RBC_20150129-233940-r317417/dlc_characters_12B621433F4199A9EB3D680C756D16C7.unity3d (No such file or directory)
+You are trying to load data from a www stream which had the following error when downloading.
+java.io.FileNotFoundException: /media/internal/.apkenv/robocop.apk/cache/RBC_20150129-233940-r317417/dlc_characters_12B621433F4199A9EB3D680C756D16C7.unity3d (No such file or directory)
+apkAddCentralDirectory : Unable to parse '/media/internal/.apkenv/robocop.apk'
+apkAddCentralDirectory : Unable to parse '/media/internal/.apkenv/robocop.apk'
+[UN-WWW] #1085047248 jar:file:///media/cryptofs/apps/usr/palm/applications/com.apkenv.robocop/android/extras/main.1309.com.glu.robocop.obb!/assets/AssetBundles/dlc_costumes_arctic_68BABB5883B395BCF0B98C7383980099.unity3d -> java.io.FileNotFoundException: JAR entry assets/AssetBundles/dlc_costumes_arctic_68BABB5883B395BCF0B98C7383980099.unity3d not found in /media/cryptofs/apps/usr/palm/applications/com.apkenv.robocop/android/extras/main.1309.com.glu.robocop.obb
+You are trying to load data from a www stream which had the following error when downloading.
+java.io.FileNotFoundException: JAR entry assets/AssetBundles/dlc_costumes_arctic_68BABB5883B395BCF0B98C7383980099.unity3d not found in /media/cryptofs/apps/usr/palm/applications/com.apkenv.robocop/android/extras/main.1309.com.glu.robocop.obb
+apkAddCentralDirectory : Unable to parse '/media/internal/.apkenv/robocop.apk'
+apkAddCentralDirectory : Unable to parse '/media/internal/.apkenv/robocop.apk'
+[UN-WWW] #1075923152 file:///media/internal/.apkenv/robocop.apk/cache/RBC_20150129-233940-r317417/dlc_costumes_arctic_68BABB5883B395BCF0B98C7383980099.unity3d -> java.io.FileNotFoundException: /media/internal/.apkenv/robocop.apk/cache/RBC_20150129-233940-r317417/dlc_costumes_arctic_68BABB5883B395BCF0B98C7383980099.unity3d (No such file or directory)
+You are trying to load data from a www stream which had the following error when downloading.
+java.io.FileNotFoundException: /media/internal/.apkenv/robocop.apk/cache/RBC_20150129-233940-r317417/dlc_costumes_arctic_68BABB5883B395BCF0B98C7383980099.unity3d (No such file or directory)
+apkAddCentralDirectory : Unable to parse '/media/internal/.apkenv/robocop.apk'
+apkAddCentralDirectory : Unable to parse '/media/internal/.apkenv/robocop.apk'
+[UN-WWW] #1076036560 jar:file:///media/cryptofs/apps/usr/palm/applications/com.apkenv.robocop/android/extras/main.1309.com.glu.robocop.obb!/assets/AssetBundles/dlc_costumes_yellow_E8DDBEFC06367A40F1B8AB7205107A5A.unity3d -> java.io.FileNotFoundException: JAR entry assets/AssetBundles/dlc_costumes_yellow_E8DDBEFC06367A40F1B8AB7205107A5A.unity3d not found in /media/cryptofs/apps/usr/palm/applications/com.apkenv.robocop/android/extras/main.1309.com.glu.robocop.obb
+You are trying to load data from a www stream which had the following error when downloading.
+java.io.FileNotFoundException: JAR entry assets/AssetBundles/dlc_costumes_yellow_E8DDBEFC06367A40F1B8AB7205107A5A.unity3d not found in /media/cryptofs/apps/usr/palm/applications/com.apkenv.robocop/android/extras/main.1309.com.glu.robocop.obb
+apkAddCentralDirectory : Unable to parse '/media/internal/.apkenv/robocop.apk'
+apkAddCentralDirectory : Unable to parse '/media/internal/.apkenv/robocop.apk'
+[SDLHB] input_update call=600 ev_total=8 ev_since=0 motion_since=0
+[UN-WWW] #1086149120 file:///media/internal/.apkenv/robocop.apk/cache/RBC_20150129-233940-r317417/dlc_costumes_yellow_E8DDBEFC06367A40F1B8AB7205107A5A.unity3d -> java.io.FileNotFoundException: /media/internal/.apkenv/robocop.apk/cache/RBC_20150129-233940-r317417/dlc_costumes_yellow_E8DDBEFC06367A40F1B8AB7205107A5A.unity3d (No such file or directory)
+[UN] nativeRender #600 -> 1  (13.1 fps)
+You are trying to load data from a www stream which had the following error when downloading.
+java.io.FileNotFoundException: /media/internal/.apkenv/robocop.apk/cache/RBC_20150129-233940-r317417/dlc_costumes_yellow_E8DDBEFC06367A40F1B8AB7205107A5A.unity3d (No such file or directory)
+[SDLHB] input_update call=720 ev_total=8 ev_since=0 motion_since=0
+[SDLHB] input_update call=840 ev_total=8 ev_since=0 motion_since=0
+[SDLHB] input_update call=960 ev_total=8 ev_since=0 motion_since=0
+[SDLHB] input_update call=1080 ev_total=8 ev_since=0 motion_since=0
+[SDLHB] input_update call=1200 ev_total=8 ev_since=0 motion_since=0
+[UN] nativeRender #1200 -> 1  (39.1 fps)
+[SDLHB] input_update call=1320 ev_total=8 ev_since=0 motion_since=0
+[SDLHB] input_update call=1440 ev_total=8 ev_since=0 motion_since=0
+[SDLHB] input_update call=1560 ev_total=8 ev_since=0 motion_since=0
+[SDLHB] input_update call=1680 ev_total=8 ev_since=0 motion_since=0
+[SDLHB] input_update call=1800 ev_total=8 ev_since=0 motion_since=0
+[UN] nativeRender #1800 -> 1  (28.6 fps)
+[SDLHB] input_update call=1920 ev_total=8 ev_since=0 motion_since=0
+[SDLHB] input_update call=2040 ev_total=8 ev_since=0 motion_since=0
+[SDLHB] input_update call=2160 ev_total=8 ev_since=0 motion_since=0
+[SDLHB] input_update call=2280 ev_total=8 ev_since=0 motion_since=0
+[SDLHB] input_update call=2400 ev_total=8 ev_since=0 motion_since=0
+[UN] nativeRender #2400 -> 1  (29.0 fps)
+[SDLHB] input_update call=2520 ev_total=8 ev_since=0 motion_since=0
+[SDLHB] input_update call=2640 ev_total=8 ev_since=0 motion_since=0
+[SDLHB] input_update call=2760 ev_total=8 ev_since=0 motion_since=0
+[SDLHB] input_update call=2880 ev_total=8 ev_since=0 motion_since=0
+[SDLHB] input_update call=3000 ev_total=8 ev_since=0 motion_since=0
+[UN] nativeRender #3000 -> 1  (28.9 fps)
+[SDLHB] input_update call=3120 ev_total=8 ev_since=0 motion_since=0
+[SDLHB] input_update call=3240 ev_total=8 ev_since=0 motion_since=0
+[SDLHB] input_update call=3360 ev_total=8 ev_since=0 motion_since=0
+[UN-JAVA] unanswered static Void com/glu/plugins/astats/mobileapptracking/MobileAppTrackerGlu.trackAction(Ljava/lang/String;)V
+JAM SaveToCloud()
+Supported: 1
+JCZ --> Cloud Save --> Not taking screenshot
+Adding to DataPendingSave
+[SDLHB] input_update call=3480 ev_total=8 ev_since=0 motion_since=0
+[SDLHB] input_update call=3600 ev_total=8 ev_since=0 motion_since=0
+[UN] nativeRender #3600 -> 1  (28.6 fps)
+[SDLHB] input_update call=3720 ev_total=8 ev_since=0 motion_since=0
+[SDLHB] input_update call=3840 ev_total=8 ev_since=0 motion_since=0
+[SDLHB] input_update call=3960 ev_total=8 ev_since=0 motion_since=0
+[SDLHB] input_update call=4080 ev_total=8 ev_since=0 motion_since=0
+[SDLHB] input_update call=4200 ev_total=8 ev_since=0 motion_since=0
+[UN] nativeRender #4200 -> 1  (28.8 fps)
+[SDLHB] input_update call=4320 ev_total=8 ev_since=0 motion_since=0
+[SDLHB] input_update call=4440 ev_total=8 ev_since=0 motion_since=0
+[SDLHB] input_update call=4560 ev_total=8 ev_since=0 motion_since=0
+[UN-JNI] int getInternetReachability called 100 times
+[SDLHB] input_update call=4680 ev_total=8 ev_since=0 motion_since=0
+[SDLHB] input_update call=4800 ev_total=8 ev_since=0 motion_since=0
+[UN] nativeRender #4800 -> 1  (28.6 fps)
+[SDLHB] input_update call=4920 ev_total=8 ev_since=0 motion_since=0
+[SDLHB] input_update call=5040 ev_total=8 ev_since=0 motion_since=0
+[SDLHB] input_update call=5160 ev_total=8 ev_since=0 motion_since=0
+[SDLHB] input_update call=5280 ev_total=8 ev_since=0 motion_since=0
+[SDLHB] input_update call=5400 ev_total=8 ev_since=0 motion_since=0
+[UN] nativeRender #5400 -> 1  (28.7 fps)
+[SDLHB] input_update call=5520 ev_total=8 ev_since=0 motion_since=0
+[SDLHB] input_update call=5640 ev_total=8 ev_since=0 motion_since=0
+[SDLHB] input_update call=5760 ev_total=8 ev_since=0 motion_since=0
+[SDLHB] input_update call=5880 ev_total=8 ev_since=0 motion_since=0
+[SDLHB] input_update call=6000 ev_total=8 ev_since=0 motion_since=0
+[UN] nativeRender #6000 -> 1  (28.7 fps)
+[SDLHB] input_update call=6120 ev_total=8 ev_since=0 motion_since=0
+[SDLHB] input_update call=6240 ev_total=8 ev_since=0 motion_since=0
+[SDLHB] input_update call=6360 ev_total=8 ev_since=0 motion_since=0
+[SDLHB] input_update call=6480 ev_total=8 ev_since=0 motion_since=0
+[SDLHB] input_update call=6600 ev_total=8 ev_since=0 motion_since=0
+[UN] nativeRender #6600 -> 1  (28.9 fps)
+[SDLHB] input_update call=6720 ev_total=8 ev_since=0 motion_since=0
+[SDLHB] input_update call=6840 ev_total=8 ev_since=0 motion_since=0
+[SDLHB] input_update call=6960 ev_total=8 ev_since=0 motion_since=0
+[SDLHB] input_update call=7080 ev_total=8 ev_since=0 motion_since=0
+[SDLEV] type=5
+[UN-TOUCH] id=0 action=0 x=438 y=223 t=956345378 src=ADDR 
+[UN-TOUCH] id=0 action=2 x=440 y=223 t=956345378 src=ADDR 
+[UN-TOUCH] id=0 action=2 x=443 y=223 t=956345378 src=ADDR 
+[UN-TOUCH] id=0 action=2 x=446 y=224 t=956345379 src=ADDR 
+[UN-TOUCH] id=0 action=2 x=452 y=226 t=956345486 src=ADDR 
+[UN-TOUCH] id=0 action=2 x=463 y=233 t=956345486 src=ADDR 
+[UN-TOUCH] id=0 action=2 x=476 y=235 t=956345486 src=ADDR 
+[UN-TOUCH] id=0 action=2 x=489 y=242 t=956345486 src=ADDR 
+[UN-TOUCH] id=0 action=2 x=503 y=249 t=956345487 src=ADDR 
+[UN-TOUCH] id=0 action=2 x=516 y=258 t=956345487 src=ADDR 
+[UN-TOUCH] id=0 action=2 x=530 y=265 t=956345487 src=ADDR 
+[UN-TOUCH] id=0 action=2 x=543 y=272 t=956345487 src=ADDR 
+[UN-TOUCH] id=0 action=2 x=555 y=279 t=956345487 src=ADDR 
+[UN-TOUCH] id=0 action=2 x=567 y=289 t=956345487 src=ADDR 
+[UN-TOUCH] id=0 action=2 x=578 y=295 t=956345536 src=ADDR 
+[UN-TOUCH] id=0 action=2 x=584 y=302 t=956345536 src=ADDR 
+[UN-TOUCH] id=0 action=2 x=592 y=308 t=956345536 src=ADDR 
+[UN-TOUCH] id=0 action=2 x=600 y=315 t=956345536 src=ADDR 
+[UN-TOUCH] id=0 action=2 x=608 y=318 t=956345580 src=ADDR 
+[UN-TOUCH] id=0 action=2 x=614 y=322 t=956345581 src=ADDR 
+[UN-TOUCH] id=0 action=2 x=617 y=324 t=956345581 src=ADDR 
+[UN-TOUCH] id=0 action=2 x=620 y=326 t=956345581 src=ADDR 
+[UN-TOUCH] id=0 action=2 x=621 y=327 t=956345622 src=ADDR 
+[UN-TOUCH] id=0 action=2 x=622 y=327 t=956345623 src=ADDR 
+[UN-TOUCH] id=0 action=2 x=622 y=326 t=956345709 src=ADDR 
+[UN-TOUCH] id=0 action=2 x=619 y=326 t=956345745 src=ADDR 
+[SDLEV] type=6
+[UN-TOUCH] id=0 action=1 x=619 y=326 t=956345746 src=ADDR 
+[SDLEV] type=5
+[UN-TOUCH] id=0 action=0 x=565 y=506 t=956346544 src=ADDR 
+[UN-TOUCH] id=0 action=2 x=557 y=506 t=956346593 src=ADDR 
+[UN-TOUCH] id=0 action=2 x=550 y=504 t=956346593 src=ADDR 
+[UN-TOUCH] id=0 action=2 x=540 y=502 t=956346593 src=ADDR 
+[UN-TOUCH] id=0 action=2 x=527 y=501 t=956346593 src=ADDR 
+[UN-TOUCH] id=0 action=2 x=518 y=497 t=956346593 src=ADDR 
+[UN-TOUCH] id=0 action=2 x=505 y=494 t=956346632 src=ADDR 
+[UN-TOUCH] id=0 action=2 x=493 y=490 t=956346640 src=ADDR 
+[UN-TOUCH] id=0 action=2 x=476 y=487 t=956346640 src=ADDR 
+[UN-TOUCH] id=0 action=2 x=461 y=486 t=956346678 src=ADDR 
+[UN-TOUCH] id=0 action=2 x=449 y=481 t=956346678 src=ADDR 
+[UN-TOUCH] id=0 action=2 x=437 y=481 t=956346678 src=ADDR 
+[UN-TOUCH] id=0 action=2 x=420 y=478 t=956346678 src=ADDR 
+[UN-TOUCH] id=0 action=2 x=405 y=476 t=956346723 src=ADDR 
+[UN-TOUCH] id=0 action=2 x=393 y=474 t=956346725 src=ADDR 
+[UN-TOUCH] id=0 action=2 x=383 y=472 t=956346725 src=ADDR 
+[UN-TOUCH] id=0 action=2 x=369 y=470 t=956346725 src=ADDR 
+[UN-TOUCH] id=0 action=2 x=355 y=469 t=956346767 src=ADDR 
+[UN-TOUCH] id=0 action=2 x=344 y=467 t=956346767 src=ADDR 
+[UN-TOUCH] id=0 action=2 x=334 y=462 t=956346767 src=ADDR 
+[UN-TOUCH] id=0 action=2 x=323 y=460 t=956346767 src=ADDR 
+[UN-TOUCH] id=0 action=2 x=313 y=460 t=956346811 src=ADDR 
+[UN-TOUCH] id=0 action=2 x=303 y=459 t=956346811 src=ADDR 
+[UN-TOUCH] id=0 action=2 x=293 y=458 t=956346811 src=ADDR 
+[UN-TOUCH] id=0 action=2 x=285 y=458 t=956346812 src=ADDR 
+[UN-TOUCH] id=0 action=2 x=277 y=457 t=956346860 src=ADDR 
+[UN-TOUCH] id=0 action=2 x=270 y=457 t=956346861 src=ADDR 
+[UN-TOUCH] id=0 action=2 x=265 y=455 t=956346861 src=ADDR 
+[UN-TOUCH] id=0 action=2 x=262 y=455 t=956346861 src=ADDR 
+[UN-TOUCH] id=0 action=2 x=258 y=457 t=956346902 src=ADDR 
+[UN-TOUCH] id=0 action=2 x=257 y=458 t=956346902 src=ADDR 
+[UN-TOUCH] id=0 action=2 x=255 y=458 t=956346902 src=ADDR 
+[UN-TOUCH] id=0 action=2 x=251 y=458 t=956346904 src=ADDR 
+[UN-TOUCH] id=0 action=2 x=245 y=459 t=956346945 src=ADDR 
+[UN-TOUCH] id=0 action=2 x=240 y=459 t=956346945 src=ADDR 
+[UN-TOUCH] id=0 action=2 x=234 y=459 t=956346945 src=ADDR 
+[UN-TOUCH] id=0 action=2 x=229 y=459 t=956346946 src=ADDR 
+[UN-TOUCH] id=0 action=2 x=223 y=459 t=956346995 src=ADDR 
+[UN-TOUCH] id=0 action=2 x=217 y=459 t=956346996 src=ADDR 
+[UN-TOUCH] id=0 action=2 x=209 y=460 t=956346996 src=ADDR 
+[SDLEV] type=6
+[UN-TOUCH] id=0 action=1 x=209 y=460 t=956347053 src=ADDR 
+[SDLHB] input_update call=7200 ev_total=78 ev_since=70 motion_since=66
+[UN] nativeRender #7200 -> 1  (28.2 fps)
+[SDLEV] type=5
+[UN-TOUCH] id=0 action=0 x=39 y=34 t=956348384 src=ADDR 
+[UN-TOUCH] id=0 action=2 x=41 y=34 t=956348456 src=ADDR 
+[UN-TOUCH] id=0 action=2 x=39 y=34 t=956348456 src=ADDR 
+[SDLEV] type=6
+[UN-TOUCH] id=0 action=1 x=39 y=34 t=956348510 src=ADDR 
+[SDLEV] type=17
+[SDLEV] ACTIVEEVENT state=ADDR gain=0 (APPACTIVE=1 APPINPUTFOCUS=0 APPMOUSEFOCUS=0)
+[SDLEV] -> module->pause (APPACTIVE lost), entering wait loop (touch dropped until regained)
+[EXIT] module deinit done; freeing JNI library tables
+[EXIT] closing apk
+[EXIT] platform exit
+[EXIT] platform exit done

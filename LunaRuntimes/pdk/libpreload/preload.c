@@ -2359,3 +2359,26 @@ void curl_easy_cleanup(CURL *h)
 	}
 	pthread_mutex_unlock(&lc_lock);
 }
+
+/*
+ * apkenv's getClass and the TouchPad's address space. apkenv (the Android ports) answers
+ * getClass() by reading the object's class name, and an object it made as a Java String has
+ * no class: the first word is the text, so for a package name the "class" pointer is the bytes
+ * "com." (0x2e6d6f63). Unity builds a call's signature that way (AndroidJNIHelper.GetSignature)
+ * when an argument is a String held as an AndroidJavaObject: RoboCop's BuildInfo passes
+ * getPackageName()'s answer to getPackageManager().getPackageInfo(name, 0). On a TouchPad that
+ * address lay inside apkenv's own heap (Unity's code loaded at 0x2c65xxxx), so the read gave a
+ * junk name, the signature was junk, and apkenv answered getPackageInfo by its name anyway.
+ * Under qemu or on another device the address is unmapped and the read is a segfault. A
+ * readable page of zeros there, in apkenv processes only and never over a mapping of their
+ * own, gives the same outcome with an empty name.
+ */
+static void __attribute__((constructor)) apkenv_class_page(void)
+{
+	const char *exe = getenv("LUNACY_PDK_EXE");
+	size_t n = exe ? strlen(exe) : 0;
+	if (n < 7 || strcmp(exe + n - 7, "/apkenv") != 0) return;
+	void *want = (void *)0x2e6d6000;
+	void *got = mmap(want, 4096, PROT_READ, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+	if (got != MAP_FAILED && got != want) munmap(got, 4096);   /* taken: leave it as it is */
+}
