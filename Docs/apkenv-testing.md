@@ -39,6 +39,7 @@ webOS apps work; a game that runs on a TouchPad should run unmodified.
 Notes:
 - The VM only boots at 4096 MB. 1.5, 2 and 6 GB all hung.
 - Live `/data` resets on reboot: reinstall the games and any pushed test files after one.
+- Lunacy x86 is on Lunacy 1.2.0 since 2026-11-26 (merge 15bac42a); RoboCop and NFS were rechecked on it.
 - After rebuilding a runtime library, push it straight into `files/pdk/lib/` to test before
   building an APK. `Workbench/apkenv/tools/build-libpdl.sh` rebuilds libpdl alone (in WSL, from
   the sysroot in `/mnt/bliss/lunacy-work`) and copies it into `AndroidLuna/local-assets/pdk/lib/`.
