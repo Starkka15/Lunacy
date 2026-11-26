@@ -21,7 +21,7 @@ const E = { UNKNOWN_OPTION: 2, URL_MALFORMAT: 3, RESOLVE: 6, CONNECT: 7, HTTP: 2
 
 const opt = { silent: false, showError: false, location: false, fail: false, maxTime: 0, connectTimeout: 0,
 	headers: [], method: null, data: null, head: false, dumpHeader: null, writeOut: null, userAgent: USER_AGENT,
-	insecure: false, compressed: false, referer: null, user: null, maxRedirs: 50, jobs: [] };
+	insecure: false, compressed: false, referer: null, user: null, maxRedirs: 50, include: false, jobs: [] };
 const pendingOutput = [];
 
 function die(code, text) {
@@ -35,8 +35,8 @@ const TAKES = { "max-time": "m", "connect-timeout": null, header: "H", request: 
 	config: "K", referer: "e", user: "u", "max-redirs": null, retry: null, "retry-delay": null, "retry-max-time": null };
 const SHORT = { m: "max-time", H: "header", X: "request", d: "data", D: "dump-header", o: "output", w: "write-out",
 	A: "user-agent", K: "config", e: "referer", u: "user", s: "silent", S: "show-error", L: "location",
-	f: "fail", I: "head", k: "insecure", v: "verbose", i: "include", O: "remote-name", G: "get" };
-const FLAGS = new Set(["silent", "show-error", "location", "fail", "head", "insecure", "compressed", "verbose",
+	f: "fail", I: "head", k: "insecure", v: "verbose", i: "include", N: "no-buffer", O: "remote-name", G: "get" };
+const FLAGS = new Set(["silent", "show-error", "location", "fail", "head", "include", "insecure", "compressed", "verbose",
 	"no-buffer", "globoff", "http1.1", "no-keepalive", "tr-encoding", "no-progress-meter", "progress-bar"]);
 
 function apply(name, value) {
@@ -46,6 +46,9 @@ function apply(name, value) {
 		case "location": opt.location = true; break;
 		case "fail": opt.fail = true; break;
 		case "head": opt.head = true; break;
+		// -i: each response's status line and headers before its body, in the same output
+		// (Jellyfin's stream relay reads the status and Content-Range from them).
+		case "include": opt.include = true; break;
 		case "insecure": opt.insecure = true; break;
 		case "compressed": opt.compressed = true; break;
 		case "verbose": case "no-buffer": case "globoff": case "http1.1": case "no-keepalive":
@@ -157,6 +160,7 @@ function fetchOnce(job, url, method, body, redirects, start, finish) {
 			const next = new URL(loc, u).toString();
 			const keep = res.statusCode === 307 || res.statusCode === 308 || opt.method;
 			if (opt.dumpHeader) { dumpHeaders(res); }
+			if (opt.include && !opt.head && !(job.output && job.output !== "-")) { process.stdout.write(rawHeaders(res)); }
 			return fetchOnce(job, next, keep ? method : (method === "POST" ? "GET" : method), keep ? body : null, redirects + 1, start, done);
 		}
 		if (opt.dumpHeader) { dumpHeaders(res); }
@@ -169,6 +173,8 @@ function fetchOnce(job, url, method, body, redirects, start, finish) {
 		const enc = res.headers["content-encoding"];
 		if (opt.compressed && (enc === "gzip" || enc === "deflate")) { stream = res.pipe(enc === "gzip" ? zlib.createGunzip() : zlib.createInflate()); }
 		const sink = job.output && job.output !== "-" ? fs.createWriteStream(real(job.output)) : null;
+		// -I prints the headers itself at the end.
+		if (opt.include && !opt.head) { if (sink) { sink.write(rawHeaders(res)); } else { process.stdout.write(rawHeaders(res)); } }
 		stream.on("data", (d) => { result.size += d.length; if (sink) { sink.write(d); } else if (!opt.head) { process.stdout.write(d); } });
 		stream.on("error", (e) => done(E.RECV, "Failure when receiving data from the peer", result));
 		stream.on("end", () => {
