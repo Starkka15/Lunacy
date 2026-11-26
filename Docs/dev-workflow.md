@@ -42,7 +42,7 @@ out on the reference devices. Changes made to the Android device are listed sepa
 | `Workbench/vendor/touchpad/os-services/`, `etc-db/`, `etc-openal/`, `etc-activities/` | The TouchPad's OpenAL configuration, its palmprofile, accounts, calendar reminders and meeting update, contacts and contacts linker services, its account templates, its `/etc/palm/db` and `tempdb` kinds, and the contacts services' `/etc/palm/activities` files; `fetch-assets.sh` builds the webOS root's ROM from them. `contacts-tp/` is the raw pull they came from | no |
 | `Workbench/vendor/touchpad/icu/` | The TouchPad's `libicuio`, `libicule` and `libiculx` (ICU 3.6), which Quick Office's plugin links besides the ICU the mail services brought; `fetch-assets.sh` lays them into the ROM's `/usr/lib` | no |
 | `Workbench/vendor/oscar/` | A clone of the webOS Chat project (github.com/webOSArchive/Oscar-AIM-for-webOS); `fetch-assets.sh` clones it when missing and takes `client/webos-chat` from the commit it pins (`OSCAR_COMMIT`) with `git archive`, leaving the working tree alone | no |
-| `Workbench/vendor/webos-ce/` | A copy of the webOS CE project's `system/` folder (CE's palmprofile account template, Enyo accounts library with the App Catalog icon, `contacts` framework and Mojo's `palmcontactsVersion1_0` builtin) and of `apps/org.webosarchive.photos.service` (Photos' edit service), with the commits they were taken at in `COMMIT`; `fetch-assets.sh` lays them over the TouchPad's | no |
+| `Workbench/vendor/webos-ce/` | A copy of the webOS CE project's `system/` folder (CE's palmprofile account template, Enyo accounts library with the App Catalog icon (taken again at 3.2.0-CE-Release), `contacts` framework and Mojo's `palmcontactsVersion1_0` builtin) and of `apps/org.webosarchive.photos.service` (Photos' edit service), with the commits they were taken at in `COMMIT`; `fetch-assets.sh` lays them over the TouchPad's | no |
 | `Workbench/vendor/settings-apps/` | Palm's settings apps not yet shipped; `fetch-assets.sh` copies the ones that aren't already in `CoreApps/` into `local-assets/apps/` for testing | no |
 | `Workbench/results/` | Screenshots and logs | no |
 | `Meta/` | codepoet's artwork, including the launcher icon the mipmaps are made from | yes |
@@ -68,13 +68,15 @@ more than one device is attached. The test devices:
 
 | Device | Address | Note |
 |---|---|---|
-| Nexus 5 (Android 6, the phone layout) | `192.168.10.193:5555` (.195 until 2026-11-14) | `adb tcpip` over the cable after a reboot |
+| Nexus 5 (Android 6, the phone layout) | `192.168.10.193:5555` (it moves between .193 and .195; .193 on 2026-11-19) | `adb tcpip` over the cable after a reboot. Asleep, its Wi-Fi may not answer the first `adb connect` ("No route to host"): wake it, or ping this machine from it over the cable, and connect again |
 | Nexus 7 2012 (Android 5.1.1) | `192.168.10.198:5555` | the same |
 | Pixel Tablet (Android 17, arm64 only) | `192.168.10.153:5555` | `adb tcpip` as above (it answered on 5555 on 2026-10-03); wireless debugging's pairing port varies per reboot, so prefer tcpip |
 | HP 10 G2 (Android 5.0.1, the reference) | `192.168.10.36:5555` (it moves between .36 and .38; .36 on 2026-11-14) | `adb tcpip` over the cable after a reboot (it answered there on 2026-10-04) |
 | Galaxy Tab A7 Lite (Android 14) | `192.168.10.27:5555` | `adb tcpip` over the cable after a reboot (it moves between `.27` and `.29`; was `.27` until 2026-11-01) |
-| Kyocera A101BM (Android 12, arm64) | `192.168.10.58:5555` | `adb tcpip` over the cable after a reboot (it answered there on 2026-10-05 and 2026-11-14) |
-| Galaxy Z Fold3 (Android 15, foldable) | `192.168.10.175:44439` | wireless debugging, paired once on 2026-10-14; the connect port changes after a reboot, pairing holds |
+| Kyocera A101BM (Android 12, arm64) | `192.168.10.58:5555` | **Not to be touched** (codepoet, 2026-11-16): it is their F-Droid update test device, and holds a release installed through F-Droid. No installs, uninstalls or scripts |
+| Galaxy Z Fold3 (Android 15, foldable) | `192.168.10.175:5555` | `adb tcpip` (it answered on 5555 on 2026-11-18, and has since 2026-10-16). Wireless debugging was paired once on 2026-10-14; its connect port changes after a reboot (44439 then, refused now), pairing holds |
+| Chromecast with Google TV (Android 14, TV) | `192.168.10.195:<port>` (41925 on 2026-11-23) | No `adb tcpip`: port 5555 is refused, so it is wireless debugging only. Paired once on 2026-11-23 (pairing holds). The connect port changes after a reboot or when Wireless debugging is toggled: scan its open high ports and `adb connect` each until one answers. Never `adb connect` the pairing dialog's port, which spoils the pairing |
+| Surface Duo (Android 12, arm64, two screens) | `192.168.10.74:5555` | `adb tcpip` over the cable (2026-11-26, after allowing this machine's key on it). AT&T unit, 2784 x 1800 across both screens at density 400. Arrived with Lunacy 1.1.0 (792) installed. Two screens like the Fold3's two panels: don't `wm size` it |
 
 - `--es install <url or path>` installs a package through the same path the App Museum
   uses. To install from a local copy of the package host, serve it and forward the port:

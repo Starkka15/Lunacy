@@ -1,5 +1,6 @@
 package org.webosarchive.lunacy.shell
 
+import org.webosarchive.lunacy.card.androidComponent
 import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.content.Context
@@ -36,7 +37,7 @@ import kotlin.math.roundToInt
  */
 @SuppressLint("ViewConstructor")
 class Launcher(context: Context, private val luna: Luna, private val onLaunch: (AppInfo) -> Unit) : View(context) {
-    private companion object {
+    companion object {
         /** The default layout's name for the device's own phone (an Android app). */
         const val ANDROID_PHONE = "android:phone"
         /** ...and for its own camera. */
@@ -295,71 +296,24 @@ class Launcher(context: Context, private val luna: Luna, private val onLaunch: (
      * anything that names doesn't cover goes by its keywords, alphabetically.
      */
     fun setApps(apps: List<AppInfo>) {
-        val byId = apps.associateBy { it.id }
-        val placed = HashSet<String>()
         // Titles and icons may have changed with the list (an Android app updated in place).
         labels.clear(); groupComposites.clear()
-        pages.forEach { it.tiles.clear() }
-        fun app(id: String) = byId[id]?.takeIf { placed.add(it.id) }?.let { Tile.App(it) }
-        /** A saved cell: an app's id, or a group ({"group": name, "uid": ..., "apps": [ids]}). */
-        fun tile(entry: Any?): Tile? = when (entry) {
-            is String -> app(entry)
-            is JSONObject -> {
-                val ids = entry.optJSONArray("apps")
-                val members = (0 until (ids?.length() ?: 0)).mapNotNull { byId[ids!!.optString(it)]?.takeIf { a -> placed.add(a.id) } }
-                // A group left with one member is that app again (it dissolves, as LunaCE's does).
-                when (members.size) {
-                    0 -> null
-                    1 -> Tile.App(members[0])
-                    else -> Tile.Group(entry.optString("uid").ifEmpty { "group_" + java.util.UUID.randomUUID() }, entry.optString("group", "Group"), members.toMutableList())
-                }
+        // LunaCore's LauncherLayout places them, by the rules Luna DE's launcher keeps too: the
+        // user's tabs and places, then the default layout, then each app's category or keywords.
+        // A page that was here keeps its object (and its scroll).
+        val had = pages.associateBy { it.designator }
+        val placed = store.layout.tabs(apps).map { t ->
+            val page = had[t.designator] ?: Page(t.designator, t.name)
+            page.title = t.name
+            page.tiles.clear()
+            for (c in t.tiles) page.tiles += when (c) {
+                is org.webosarchive.lunacy.card.LauncherLayout.Tile.App -> Tile.App(c.app)
+                is org.webosarchive.lunacy.card.LauncherLayout.Tile.Group -> Tile.Group(c.uid, c.name, c.members.toMutableList())
             }
-            else -> null
+            page
         }
-        val tabs = store.savedTabs()
-        if (tabs != null) {
-            // The user's own tabs: the stock ones by designator, keeping their names, and any
-            // they added, in their order.
-            for (i in 0 until tabs.length()) {
-                val t = tabs.optJSONObject(i) ?: continue
-                val d = t.optString("designator")
-                val page = pages.firstOrNull { it.designator == d } ?: Page(d, t.optString("name")).also { pages += it }
-                page.title = t.optString("name", page.title)
-                // Proof of concept: the old default name for favorites gives way to "android".
-                if (d == "favorites" && page.title == "games") page.title = "android"
-                val ids = t.optJSONArray("apps")
-                for (j in 0 until (ids?.length() ?: 0)) tile(ids!!.opt(j))?.let { page.tiles += it }
-            }
-            val order = (0 until tabs.length()).mapNotNull { tabs.optJSONObject(it)?.optString("designator") }
-            pages.sortBy { p -> order.indexOf(p.designator).let { if (it < 0) Int.MAX_VALUE else it } }
-        } else {
-            // Before tabs could change: each page's apps by index.
-            val saved = store.legacyPages()
-            for (pi in 0 until minOf(saved.length(), pages.size)) {
-                val ids = saved.optJSONArray(pi) ?: continue
-                for (i in 0 until ids.length()) app(ids.optString(i))?.let { pages[pi].tiles += it }
-            }
-        }
-        // Then the apps Lunacy ships with, where and in the order the default layout puts them.
-        // "android:phone" there is the device's own phone, whatever its package (AndroidApps.dialers).
-        val phone by lazy {
-            val launchers = apps.mapNotNull { it.androidComponent }
-            val dialers = AndroidApps.dialers(context, launchers)
-            apps.firstOrNull { it.androidComponent in dialers }?.id
-        }
-        // "android:camera" the device's own camera (AndroidApps.cameraPackages).
-        val camera by lazy {
-            val cams = AndroidApps.cameraPackages(context)
-            apps.firstOrNull { it.androidComponent?.packageName in cams }?.id
-        }
-        for ((designator, ids) in store.defaultLayout) {
-            val page = pages.indexOfFirst { it.designator == designator }.takeIf { it >= 0 } ?: continue
-            for (id in ids) (when (id) { ANDROID_PHONE -> phone; ANDROID_CAMERA -> camera; else -> id })?.let { app(it) }?.let { pages[page].tiles += it }
-        }
-        // Everything else by its keywords, alphabetically.
-        for (app in apps.filter { it.id !in placed }.sortedBy { it.title.lowercase() }) {
-            pages[store.pageFor(app, pages)].tiles += Tile.App(app)
-        }
+        pages.clear(); pages += placed
+        pagePos = pagePos.coerceIn(0f, (pages.size - 1).toFloat())
         // A tile being dragged while the list changed is the new one with its id, if any.
         dragging = dragging?.let { d -> pages.flatMap { it.tiles }.firstOrNull { it.id == d.id } }
         invalidate()
@@ -559,7 +513,7 @@ class Launcher(context: Context, private val luna: Luna, private val onLaunch: (
         val cx = centre.x; val cy = centre.y
         val iy = cy + luna.px(iconDy)
         if (editing) drawFrame(c, cx, cy)
-        if (groupTarget == g.id || feedbackId == g.id) {
+        if (groupTarget == g.id || feedbackId == g.id || remoteFocus == g.id) {
             val gh = luna.px(glow) / 2
             luna.image("launcher3/launcher-touch-feedback.png")?.let { c.drawBitmap(it, null, RectF(cx - gh, iy - gh, cx + gh, iy + gh), null) }
         }
@@ -580,7 +534,7 @@ class Launcher(context: Context, private val luna: Luna, private val onLaunch: (
         val half = luna.px(icon) / 2
         val iy = cy + luna.px(iconDy)
         if (editing) drawFrame(c, cx, cy)
-        if (feedbackId == app.id || groupTarget == app.id) {
+        if (feedbackId == app.id || groupTarget == app.id || remoteFocus == app.id) {
             val gh = luna.px(glow) / 2
             luna.image("launcher3/launcher-touch-feedback.png")?.let { c.drawBitmap(it, null, RectF(cx - gh, iy - gh, cx + gh, iy + gh), null) }
         }
@@ -705,7 +659,10 @@ class Launcher(context: Context, private val luna: Luna, private val onLaunch: (
     private var pressedDelete: String? = null
     private var donePressed = false
 
-    fun enterEditMode() { if (!editing) { editing = true; cancelLaunchFeedback(); onEditModeChanged(true); invalidate() } }
+    fun enterEditMode() { if (!editing && editable) { editing = true; cancelLaunchFeedback(); onEditModeChanged(true); invalidate() } }
+
+    /** Whether the launcher can be edited now: not until every app it holds a place for is in its list. */
+    var editable = true
 
     /** Done, the home button, or the launcher closing. */
     fun exitEditMode() {
@@ -895,6 +852,7 @@ class Launcher(context: Context, private val luna: Luna, private val onLaunch: (
     private val longPress = Runnable {
         val app = downApp ?: return@Runnable
         if (drag != Drag.UNDECIDED) return@Runnable
+        if (!editable) return@Runnable
         enterEditMode()
         pickUp(app, downX, downY)
     }
@@ -924,6 +882,7 @@ class Launcher(context: Context, private val luna: Luna, private val onLaunch: (
         val page = currentPage()
         when (e.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
+                clearRemoteFocus()
                 anim?.cancel(); drag = Drag.UNDECIDED
                 downX = e.x; downY = e.y; downPage = pagePos; downScroll = page.scrollY; downTabScroll = tabScroll
                 tabAnim?.cancel()
@@ -991,6 +950,119 @@ class Launcher(context: Context, private val luna: Luna, private val onLaunch: (
             }
         }
         return true
+    }
+
+    // ---- a TV remote (experimental, branch android-tv; Docs/android-tv.md) ----
+
+    /**
+     * The tile a remote has focused, by id, shown with the touch feedback a finger leaves on an
+     * icon (launcher-touch-feedback.png): webOS's own pressed look, as in the cards.
+     */
+    private var remoteFocus: String? = null
+    /** The tab the remote has focused on the tab bar, shown as a finger on it (tab-highlight.png); -1 when the focus is on the icons. */
+    private var remoteTab = -1
+    private var scrollAnim: ValueAnimator? = null
+
+    /** A finger is back: the remote's focus goes until the remote is used again. */
+    fun clearRemoteFocus() {
+        if (remoteFocus == null && remoteTab < 0) return
+        remoteFocus = null
+        if (remoteTab >= 0) { remoteTab = -1; highlightedTab = -1 }
+        invalidate()
+    }
+
+    /**
+     * A remote's D-pad ("up", "down", "left", "right") or OK ("ok"). The arrows move through
+     * the page's icons; past a row's end they go on to the next tab's page, as a swipe does,
+     * and up from the top row to the tab bar, where left and right change tabs as a tap on
+     * one does. OK launches what is focused, as a tap. The first press only shows the focus.
+     * False while the launcher is being arranged, which a remote can't do.
+     */
+    fun remote(key: String): Boolean {
+        if (editing || removeDialog.app != null || dragging != null) return false
+        val pi = pagePos.roundToInt().coerceIn(0, pages.size - 1)
+        val page = pages[pi]
+        if (remoteTab >= 0) {
+            when (key) {
+                "left" -> if (remoteTab > 0) focusTab(remoteTab - 1)
+                "right" -> if (remoteTab < pages.size - 1) focusTab(remoteTab + 1)
+                "down", "ok" -> if (page.tiles.isNotEmpty()) { remoteTab = -1; highlightedTab = -1; focusTile(page, firstVisible(page)) }
+                    else if (key == "down") { remoteTab = -1; highlightedTab = -1; invalidate(); return false }
+            }
+            return true
+        }
+        val i = page.tiles.indexOfFirst { it.id == remoteFocus }
+        if (i < 0) {
+            if (page.tiles.isEmpty()) focusTab(pi) else focusTile(page, firstVisible(page))
+            return true
+        }
+        val n = columns(); val last = page.tiles.size - 1
+        when (key) {
+            "left" -> if (i % n > 0) focusTile(page, i - 1) else nextPage(pi - 1, i / n, fromRight = true)
+            "right" -> if (i % n < n - 1 && i < last) focusTile(page, i + 1) else nextPage(pi + 1, i / n, fromRight = false)
+            "up" -> if (i >= n) focusTile(page, i - n) else focusTab(pi)
+            "down" -> if (i + n <= last) focusTile(page, i + n) else if (i / n < last / n) focusTile(page, last)
+                else { parked = remoteFocus; remoteFocus = null; invalidate(); return false }  // on to the dock
+            "ok" -> when (val t = page.tiles[i]) {
+                is Tile.App -> { showLaunchFeedback(t.app); onLaunch(t.app) }
+                is Tile.Group -> { showLaunchFeedback(t.id); onOpenGroup(t, groupScreenCentre(t)) }
+            }
+        }
+        return true
+    }
+
+    /** The tile the focus left for the dock from, to come back to. */
+    private var parked: String? = null
+
+    /** The remote comes back up from the dock: to the tile it left from, or the page's first. */
+    fun remoteEnter() {
+        val page = pages[pagePos.roundToInt().coerceIn(0, pages.size - 1)]
+        if (page.tiles.isEmpty()) { focusTab(pages.indexOf(page)); return }
+        val i = page.tiles.indexOfFirst { it.id == parked }
+        focusTile(page, if (i >= 0) i else firstVisible(page))
+    }
+
+    private fun focusTile(page: Page, i: Int) {
+        remoteFocus = page.tiles[i].id
+        revealRow(page, i)
+        invalidate()
+    }
+
+    private fun focusTab(t: Int) {
+        remoteFocus = null; remoteTab = t; highlightedTab = t
+        if (t != pagePos.roundToInt()) animatePage(t, Params.SNAP_MS, Easing.InQuad) else revealTab(t)
+        invalidate()
+    }
+
+    /** The page [to], if there is one, entered at row [row] from the side the move came from. */
+    private fun nextPage(to: Int, row: Int, fromRight: Boolean) {
+        if (to < 0 || to >= pages.size) return
+        animatePage(to, Params.SNAP_MS, Easing.InQuad)
+        val page = pages[to]
+        if (page.tiles.isEmpty()) { focusTab(to); return }
+        val n = columns(); val last = page.tiles.size - 1
+        val start = (row * n).coerceAtMost(last / n * n)
+        focusTile(page, if (fromRight) min(start + n - 1, last) else start)
+    }
+
+    /** The first tile whose row is in view: where focus starts on a page that was scrolled. */
+    private fun firstVisible(page: Page): Int {
+        val n = columns()
+        val row = ((page.scrollY - luna.px(topMargin)) / rowPitch()).let { kotlin.math.ceil(it).toInt() }.coerceAtLeast(0)
+        return (row * n).coerceIn(0, page.tiles.size - 1)
+    }
+
+    /** Scrolls [page] so that tile [i]'s row is wholly in view. */
+    private fun revealRow(page: Page, i: Int) {
+        val c = cellCentre(i)
+        val top = c.y - luna.px(rowH) / 2 - luna.px(rowGap); val bottom = c.y + luna.px(rowH) / 2 + luna.px(rowGap)
+        val target = when {
+            bottom - page.scrollY > pageBottom() -> bottom - pageBottom()
+            top - page.scrollY < pageTop() -> top - pageTop()
+            else -> return
+        }.coerceIn(0f, maxScroll(page))
+        scrollAnim?.cancel()
+        scrollAnim = animateValue(page.scrollY, target, Params.SNAP_MS, Easing.InQuad) { page.scrollY = it; invalidate() }
     }
 
     private fun tap(x: Float, y: Float) {

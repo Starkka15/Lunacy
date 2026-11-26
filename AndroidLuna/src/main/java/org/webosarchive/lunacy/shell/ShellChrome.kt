@@ -1,5 +1,6 @@
 package org.webosarchive.lunacy.shell
 
+import org.webosarchive.lunacy.card.androidComponent
 import android.app.Activity
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
@@ -57,6 +58,8 @@ class ShellChrome(
         val universalSearch: UniversalSearch?
         /** The apps the user has hidden with Software Manager. */
         val hiddenApps: HiddenApps
+        /** Android's apps have been read: until then they are missing from [launchPoints] and [appById]. */
+        val androidAppsReady: Boolean
         /** What the launcher shows: every app and launch point less the hidden ones. */
         fun launchPoints(): List<AppInfo>
         /** What Just Type can launch. */
@@ -361,6 +364,9 @@ class ShellChrome(
     /** The launcher's apps, again, and Software Manager hears it. */
     fun setLauncherApps() {
         launcher.hidden = host.hiddenApps.all()
+        // Until Android's apps are in, the launcher isn't edited: a save then would drop
+        // their places, which aren't on its pages yet (LauncherLayout.saveTabs).
+        launcher.editable = host.androidAppsReady
         launcher.setApps(host.launchPoints())
         host.launcherAppsChanged()
     }
@@ -675,10 +681,8 @@ class ShellChrome(
      */
     private fun dock(): List<String> {
         val a = dockPrefs.getString("dock", null)?.let { runCatching { org.json.JSONArray(it) }.getOrNull() }
-            ?: runCatching {
-                val o = org.json.JSONObject(activity.assets.open("luna/default-dock-positions.json").bufferedReader().use { it.readText() })
-                (if (luna.phone) o.optJSONArray("quicklauncher-phone") else null) ?: o.getJSONArray("quicklauncher")
-            }.getOrDefault(org.json.JSONArray())
+            ?: return org.webosarchive.lunacy.card.LauncherPages(org.webosarchive.lunacy.card.AndroidAssets(activity.assets))
+                .quickLaunch(luna.phone).take(quickLaunch.maxItems)
         return (0 until a.length()).map { a.optString(it).removeSuffix("_default") }.take(quickLaunch.maxItems)
     }
 
@@ -689,7 +693,9 @@ class ShellChrome(
     private fun setDock(ids: List<String>) {
         val all = ids.distinct().toMutableList()
         val hiddenApps = host.hiddenApps
-        dock().forEachIndexed { i, id -> if (id in hiddenApps && id !in all && all.size < quickLaunch.maxItems) all.add(minOf(i, all.size), id) }
+        // An Android app not read yet keeps its slot too (AndroidApps.refresh).
+        val waiting = { id: String -> !host.androidAppsReady && id.startsWith(AndroidApps.PREFIX) && host.appById(id) == null }
+        dock().forEachIndexed { i, id -> if ((id in hiddenApps || waiting(id)) && id !in all && all.size < quickLaunch.maxItems) all.add(minOf(i, all.size), id) }
         dockPrefs.edit().putString("dock", org.json.JSONArray(all.take(quickLaunch.maxItems)).toString()).apply()
         showDock()
     }
@@ -880,6 +886,40 @@ class ShellChrome(
         }
         return false
     }
+
+    /**
+     * A TV remote's D-pad and OK in the launcher (Launcher.remote), the card view
+     * (CardLayer.remote) and the dock below either (QuickLaunch.remote); experimental, branch
+     * android-tv. Not while something over them has the keys. In a card the card takes them
+     * itself (card/RemoteKeys). True if the key was taken.
+     */
+    fun remoteKey(event: android.view.KeyEvent): Boolean {
+        if (!launcherOpen && cards.maximized != null) { remoteInDock = false; return false }
+        if (justTypePanel.showing || tabDialog.showing || groupOverlay.showing || exhibitions.exhibitionOn ||
+            notifications.menu.isOpen || systemMenu.isOpen) return false
+        val key = when (event.keyCode) {
+            android.view.KeyEvent.KEYCODE_DPAD_UP -> "up"; android.view.KeyEvent.KEYCODE_DPAD_DOWN -> "down"
+            android.view.KeyEvent.KEYCODE_DPAD_LEFT -> "left"; android.view.KeyEvent.KEYCODE_DPAD_RIGHT -> "right"
+            android.view.KeyEvent.KEYCODE_DPAD_CENTER, android.view.KeyEvent.KEYCODE_ENTER -> "ok"
+            else -> return false
+        }
+        if (event.action != android.view.KeyEvent.ACTION_DOWN) return true
+        if (key == "ok" && event.repeatCount > 0) return true
+        if (remoteInDock) {
+            if (key == "ok") remoteInDock = false
+            if (quickLaunch.remote(key)) return true
+            // Up, out of the dock: back to the launcher's icons, or the card view's current card.
+            remoteInDock = false
+            if (launcherOpen) launcher.remoteEnter()
+            return true
+        }
+        val used = if (launcherOpen) launcher.remote(key) else cards.remote(key)
+        if (!used && key == "down") { remoteInDock = true; quickLaunch.remoteEnter() }
+        return true
+    }
+
+    /** The remote's focus is in the dock, under the launcher or the card view. */
+    private var remoteInDock = false
 
     // ---- overlays (reference §3.1, §3.2) ----
 

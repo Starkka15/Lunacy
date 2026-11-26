@@ -24,7 +24,7 @@ function to look in. The three places Lunacy's side lives:
 
 | Layer | Where |
 |---|---|
-| Shell (what LunaSysMgr drew) | [AndroidLuna/…/shell/](../AndroidLuna/src/main/java/org/webosarchive/lunacy/shell/): `ShellActivity.kt`, `ShellChrome.kt`, `CardHost.kt`, `AppLifecycle.kt`, `CardLayer.kt`, `StatusBar.kt`, `Notifications.kt`, `Launcher.kt`, `QuickLaunch.kt`, `JustType.kt` |
+| Shell (what LunaSysMgr drew) | [AndroidLuna/…/shell/](../AndroidLuna/src/main/java/org/webosarchive/lunacy/shell/): `ShellActivity.kt`, `ShellChrome.kt`, `CardHost.kt`, `LifecyclePlatform.kt` (the apps' lifecycle itself is LunaCore's `card/AppLifecycle.kt`, shared with Luna DE), `CardLayer.kt`, `StatusBar.kt`, `Notifications.kt`, `Launcher.kt`, `QuickLaunch.kt`, `JustType.kt` |
 | App-facing contract (`PalmSystem`, window properties, lifecycle) | [bridge.js](../AndroidLuna/src/main/assets/lunacy/bridge.js) (page side), [AppWindow.kt](../AndroidLuna/src/main/java/org/webosarchive/lunacy/card/AppWindow.kt) (`WindowHost` interface and `Native`), `ShellActivity.kt` (implements `WindowHost`) |
 | Bus services LunaSysMgr itself provided (`com.palm.applicationManager`, `com.palm.systemmanager`) | `ShellActivity.registerServices()`, [Bus.kt](../AndroidLuna/src/main/java/org/webosarchive/lunacy/card/Bus.kt), [DockMode.kt](../AndroidLuna/src/main/java/org/webosarchive/lunacy/card/DockMode.kt) |
 
@@ -620,7 +620,7 @@ never opens one (the Clock's alarm relaunch doesn't).
 
 **An addition, codepoet's decision, 2026-10-16.** With Lunacy as Android's home screen, Android's notification shade is out of sight, so Android's notifications come to webOS's notification area, the webOS way (the zen of Palm). Nothing a webOS device did changes.
 
-- **Access is Android's to give.** `card/AndroidNotifications.kt` holds a `NotificationListenerService` that Android binds only once the owner allows Lunacy on Android's Notification access screen. Screen & Lock's Notifications group has an Android Apps switch (marked `[Lunacy]`, recorded in its NOTICE) that opens that screen and shows what was chosen there. The notifications are kept in memory while Android has them, never written down, logged or sent anywhere.
+- **Access is Android's to give.** `card/AndroidNotifications.kt` holds a `NotificationListenerService` that Android binds only once the owner allows Lunacy on Android's Notification access screen. Screen & Lock's Notifications group has an Android Apps switch (marked `[Lunacy]`, recorded in its NOTICE) that opens that screen and shows what was chosen there. Android has no dialog to ask with, on any version: the screen is the only way. From Android 11 the switch opens Lunacy's own entry there (the listener's detail screen), before that the list of apps; First Use offers the same once, on a Notifications page of its own, and nothing asks again (1.0.2, 2026-11-17: two people on 1.0.1 never found the switch). From Android 13 Android can grey its switch out for an app installed from a file, until "Allow restricted settings" in the app's App info, and the First Use page says so there. The notifications are kept in memory while Android has them, never written down, logged or sent anywhere.
 - **What comes through.** A webOS device's kind of notification only: nothing ongoing (a foreground service, a call, a download's progress), no media player, nothing Android ranks below default importance (by channel from Android 8, by priority before). A group's summary shows only when nothing else in its group does. Which apps notify is Android's own per-app setting; Lunacy has no second one.
 - **How it looks.** Lunacy's Android Notifications app (`org.webosarchive.lunacy.notifications`, headless, no launcher icon) draws one `enyo.Dashboard` per Android app, its notifications the layers, newest on top with the count badge: Enyo's own dashboard, so the Pre3's area on a phone and the TouchPad's drop-down on a tablet come for free. The app's icon shows in the bar, sized and greyed as a mini icon made from a launcher icon (B13), its art nine tenths of the 28 px square as a webOS icon's is, since Android's fills its square. The layers' icon is a webOS dashboard icon's size, 48 px with the art 42 across (Calendar's, Email's and Messaging's are 40 to 44): an SVG around the full-size PNG, so it stays sharp, served at `/__lunacy/android-icon/<package>.svg`, to that app's origin only, while that package has a notification. Lunacy starts the app when there is something to show; it closes itself when nothing is left.
 - **Banners.** Only for what Android ranks high, and only if Do Not Disturb lets it through; an update re-alerts unless the app asked to alert once. Android has already played the app's sound, so the banner is silent.
@@ -689,10 +689,27 @@ four before choosing which of the above to do first.
 for its click sounds - the same samples as B8), `com.palm.zeroconf`, `com.palm.accountservices`,
 the media indexer's db8 kinds. All in [fix-log.md](fix-log.md) "Known gaps".
 
+### C4. Bluetooth's `visible`: the radio, not discoverability (2026-11-15)
+
+`com.palm.btmonitor/monitor/radioon {"visible":true,"connectable":true}` turned the
+TouchPad's radio on and made it discoverable, as asked. Android makes a device discoverable
+for an app only through its own dialog ("An app wants to make your tablet visible..."), which
+asks the person, and Night Moves sends it from a schedule, at night. So Lunacy checks both
+booleans as the TouchPad did (errorCode 134217729 for one missing) and turns the radio on;
+the device is discoverable while Android's Bluetooth screen is open, as on any Android device,
+and Lunacy never raises the dialog (the Zen of Palm: nothing that nags). Connectable is what
+Android's radio is whenever it is on. `card/BtMonitorService.kt`; measured on the TouchPad and
+checked on the Pixel Tablet.
+
 ---
 
 ## D. Not deltas - so nobody chases them
 
+- **A remote's focus (branch android-tv, experimental; codepoet's call 2026-11-23).** webOS had
+  no remote and no focus, so on a TV a card shows its focused control in the frameworks' own
+  pressed states (Enyo's down and held looks, Mojo's selected), which a finger never left on
+  a control it wasn't touching. Only with a remote; touch is unchanged. See
+  [android-tv.md](android-tv.md).
 - **The startup card (was B10; changed 2026-09-26, codepoet's call).** LunaSysMgr held a
   launching card just below the screen until its app was ready (cardPrepareAddDuration +
   cardAddMaxDuration, 900 ms) and slid a slower app's card into the card view to pulse there;

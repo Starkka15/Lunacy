@@ -111,7 +111,7 @@ interface WindowHost : WindowLifecycle, WindowBanners, DeviceFacts
 @SuppressLint("ViewConstructor", "SetJavaScriptEnabled", "AddJavascriptInterface")
 open class AppWindow(
     context: Context,
-    val appId: String,
+    override val appId: String,
     private val host: WindowHost,
     /**
      * Whether this window is one of webOS's *emulated* cards: the phone-sized card a TouchPad
@@ -121,7 +121,7 @@ open class AppWindow(
      * it - see [Native.deviceInfo] and [Native.screenSize].
      */
     val emulated: Boolean = false,
-) : WebView(context) {
+) : WebView(context), LifecycleWindow {
     /** A native web view is drawn without the parts the page draws over it (BrowserViews.Browser.holesInCard). */
     override fun drawChild(canvas: android.graphics.Canvas, child: android.view.View, drawingTime: Long): Boolean {
         val holes = (child as? BrowserViews.Browser)?.holesInCard()
@@ -145,7 +145,7 @@ open class AppWindow(
     /** webOS window attributes from window.open: "window" is card, dashboard, popupalert or dockMode. */
     var attributes = JSONObject()
     /** The window's type ([WindowType.named]), or null for a name the shell doesn't know. */
-    val type: WindowType? get() = WindowType.named(attributes.optString("window", WindowType.CARD.wire))
+    override val type: WindowType? get() = WindowType.named(attributes.optString("window", WindowType.CARD.wire))
     /**
      * The orientation the app has fixed its card at - "up", "down", "left", "right",
      * "landscape" or "portrait" - or null while it lets the card turn with the screen
@@ -153,7 +153,7 @@ open class AppWindow(
      * CardWebApp did; the frameworks then ask for "free" on the app's behalf unless the app
      * says otherwise. An emulated card ignores it (the shell doesn't turn for one).
      */
-    @Volatile var fixedOrientation: String? = null
+    @Volatile override var fixedOrientation: String? = null
     /** What the app last asked for through PalmSystem.enableFullScreenMode; a PDK app's card is full screen from the start. */
     var fullScreen = false
         protected set
@@ -188,7 +188,7 @@ open class AppWindow(
     /** The webOS device this window reports itself as. */
     private val profile = DeviceProfile.forScreen(context)
     /** This window's "process id": webOS gave one per window, and apps print it. */
-    val pid = nextPid.getAndIncrement()
+    override val pid = nextPid.getAndIncrement()
     /** enyo.WebView's native views in this window, made when a page first asks for one. */
     private val browserViews by lazy { BrowserViews(this, host.server.webosRoot, host.server) }
     @Volatile private var hasBrowserViews = false
@@ -206,6 +206,12 @@ open class AppWindow(
             setDatabasePath(context.getDir("websql", Context.MODE_PRIVATE).path)
             mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
             mediaPlaybackRequiresUserGesture = false
+            // Android's font size never reaches a webOS page (codepoet, 2026-11-26). WebView
+            // starts its text zoom at the system's font scale, and webOS laid every app out at
+            // its own sizes, with nothing that larger text would fit: at 1.3 Device Info's rows
+            // overran and cut off (Galaxy Tab A7 Lite). Display size, the density, is the
+            // shell's to follow, and it does.
+            textZoom = 100
             // The page's viewport is declared rather than inferred: the compat layer gives
             // every page a viewport meta carrying the card's own width and a scale pinned at
             // 1, merged into whatever the app declared (see "The viewport" in compat.js).
@@ -224,9 +230,9 @@ open class AppWindow(
         net = NetShim(appId, settings.userAgentString, profile.carrierCode, { page }) { id ->
             main.post { if (!destroyed) evaluateJavascript(PageHooks.call(PageHooks.NET_DONE, "$id"), null) }
         }
-        sql = WebSql(context, appId, { page }) { id ->
+        sql = WebSql(java.io.File(context.filesDir, "websql"), appId, { page }, { id ->
             main.post { if (!destroyed) evaluateJavascript(PageHooks.call(PageHooks.SQL_DONE, "$id"), null) }
-        }
+        }, AndroidWebSqlMigration(context)::migrate)
         // 1 CSS px = 1 TouchPad px, as the shell uses; the layout width follows from it. On a
         // phone that may be scaled down ([fit]); the display's own size stands in for the
         // card's until it is laid out, and the viewport meta sets the scale for real.
@@ -244,7 +250,11 @@ open class AppWindow(
                     return true
                 }
                 Log.i(AppServer.TAG, "[$appId] ${m.messageLevel()} ${m.sourceId()?.substringAfterLast('/')}:${m.lineNumber()} ${m.message()}")
-                SysLog.console(appId, m.messageLevel(), m.message(), m.sourceId(), m.lineNumber())
+                SysLog.console(appId, when (m.messageLevel()) {
+                    android.webkit.ConsoleMessage.MessageLevel.WARNING -> "warning"
+                    android.webkit.ConsoleMessage.MessageLevel.ERROR -> "crit"
+                    else -> "notice"
+                }, m.message(), m.sourceId(), m.lineNumber())
                 return true
             }
             override fun onCreateWindow(view: WebView, isDialog: Boolean, isUserGesture: Boolean, resultMsg: Message): Boolean {
@@ -283,10 +293,12 @@ open class AppWindow(
                 // A new page: the old one's native web views go with it.
                 if (hasBrowserViews) browserViews.destroyAll()
                 plugins?.stopAll()
-                pageReady = false; told = null
+                pageReady = false; told = null; pageLoaded = false
             }
             override fun onPageFinished(view: WebView, url: String) {
+                main.post { if (!destroyed) exactScale() }
                 host.onPageLoaded(this@AppWindow)
+                pageUp()
                 // The window.open transport resets the background; apply transparency again.
                 if (type == WindowType.DASHBOARD || type == WindowType.POPUP_ALERT) view.setBackgroundColor(android.graphics.Color.TRANSPARENT)
                 // Guarded: a window.open transport finishes with no body, and an unguarded
@@ -343,8 +355,11 @@ open class AppWindow(
      */
     override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean = when (val f = focusedChild) {
         is PageDialog, is BrowserViews.Browser -> f.dispatchKeyEvent(event)
-        else -> super.dispatchKeyEvent(event)
+        else -> remote.handle(event) || super.dispatchKeyEvent(event)
     }
+
+    /** A TV remote's D-pad and OK over the page's controls (RemoteKeys, assets/lunacy/remote.js). */
+    private val remote by lazy { RemoteKeys(this) }
 
     override fun dispatchTouchEvent(e: MotionEvent): Boolean {
         val handled = super.dispatchTouchEvent(e)
@@ -358,7 +373,7 @@ open class AppWindow(
      * dashboard tells its app it was swiped away from there (Enyo's onUserClose). A page that
      * doesn't answer within [UNLOAD_MS] is destroyed anyway.
      */
-    fun close() {
+    override fun close() {
         if (destroyed) return
         var done = false
         val finish = { if (!done) { done = true; destroy() } }
@@ -386,8 +401,11 @@ open class AppWindow(
         open.forEach { it.cancel() }
     }
 
+    /** Starts the window's page (LifecycleWindow). */
+    override fun load(url: String) = loadUrl(url)
+
     /** Calls a lifecycle hook the way LunaSysMgr did: a function on the page's Mojo object. */
-    fun callMojo(fn: String, argsJson: String = "") =
+    override fun callMojo(fn: String, argsJson: String) =
         evaluateJavascript(jsSafe("(function(){try{if(window.Mojo&&Mojo.$fn){Mojo.$fn($argsJson);}}catch(e){console.error('Mojo.$fn: '+e);}})()"), null)
 
     /**
@@ -406,9 +424,35 @@ open class AppWindow(
      * then Mojo.relaunch() runs. done gets whether the app handled it; if not, the shell
      * brings the app's first card forward.
      */
-    open fun relaunch(params: String, done: (Boolean) -> Unit) = evaluateJavascript(
-        "(function(){try{return window.${PageHooks.RELAUNCH}?${PageHooks.RELAUNCH}(${jsString(params)}):false}catch(e){console.error('relaunch: '+e);return false}})()"
-    ) { done(it == "true") }
+    /**
+     * A relaunch goes to the app's page once it has loaded. One that comes while the page is
+     * still loading waits for it: run then, it found no framework to take it, and wrote its
+     * params over the ones the page was started with. That lost the launch of an app that was
+     * still starting headless at boot (Calendar, Clock, Email, launched from Android as Lunacy
+     * started: no card, 0.9.0's sweep). The page then hears it as a running app does.
+     */
+    override fun relaunch(params: String, done: (Boolean) -> Unit) {
+        if (!pageLoaded) {
+            Log.i(AppServer.TAG, "[$appId] relaunch waits for the page to load")
+            waitingRelaunches += params to done
+            return
+        }
+        evaluateJavascript(
+            "(function(){try{return window.${PageHooks.RELAUNCH}?${PageHooks.RELAUNCH}(${jsString(params)}):false}catch(e){console.error('relaunch: '+e);return false}})()"
+        ) { done(it == "true") }
+    }
+
+    /** The page has loaded (or said it is ready, or drawn), so a relaunch can reach it. */
+    private var pageLoaded = false
+    private val waitingRelaunches = ArrayList<Pair<String, (Boolean) -> Unit>>()
+
+    private fun pageUp() {
+        if (pageLoaded) return
+        pageLoaded = true
+        val waiting = waitingRelaunches.toList()
+        waitingRelaunches.clear()
+        waiting.forEach { (params, done) -> relaunch(params, done) }
+    }
 
     /**
      * Focus, as LunaSysMgr gave it: PalmSystem.isActivated, which Enyo reads to find the active
@@ -456,6 +500,7 @@ open class AppWindow(
     }
 
     private fun onPageReady() {
+        pageUp()
         if (pageReady) return
         pageReady = true
         // Until now it believed itself inactive, which is how a page starts.
@@ -493,6 +538,42 @@ open class AppWindow(
             if (destroyed) return@evaluateJavascript
             @Suppress("DEPRECATION") val now = scale
             if (now > 0f && Math.abs(target / now - 1f) > 0.005f) zoomBy((target / now).coerceIn(0.02f, 50f))
+            else exactScale()
+        }
+    }
+
+    /**
+     * The page exactly over its window. The engine takes its starting scale as a whole
+     * percent (setInitialScale), and a page that names its own scale is shown at that: 131 %
+     * for the 131.25 % a 640 px page needs on an 840 px card, which left the page 2 px short
+     * of the card's right edge and 4 px short of its bottom, the view's white showing there
+     * (Clock on the Fold3's cover screen, codepoet 2026-11-19). So once a page has loaded it
+     * is zoomed the rest of the way. A page whose viewport Lunacy wrote is there already.
+     */
+    private fun exactScale() {
+        if (width <= 0) return
+        fun zoomTo(target: Float) {
+            @Suppress("DEPRECATION") val now = scale
+            if (now <= 0f || target <= 0f || Math.abs(target / now - 1f) <= 0.0005f) return
+            // The engine zooms about the middle of the view, which leaves the page a px or two
+            // off its corner: it is put back where it was.
+            val x = scrollX; val y = scrollY
+            zoomBy((target / now).coerceIn(0.02f, 50f))
+            for (ms in longArrayOf(0, 60, 300)) main.postDelayed({ if (!destroyed && (scrollX != x || scrollY != y)) scrollTo(x, y) }, ms)
+        }
+        // A window held at a size of its own may be fitted by its height.
+        if (designSize != null) { zoomTo(pageScale); return }
+        evaluateJavascript("window.innerWidth+'x'+window.innerHeight") { v ->
+            val laidOut = v?.trim('"')?.split('x')?.map { it.toFloatOrNull() ?: 0f } ?: return@evaluateJavascript
+            if (destroyed || laidOut.size != 2) return@evaluateJavascript
+            // The page's size is in whole px and the card's needn't be a whole number of them
+            // (1688 px laid out for a card of 1688.38): the scale that covers the card both
+            // ways, and a hair more so that no edge is left to rounding. Only the last few
+            // parts in a thousand: anything more is the page's own layout.
+            val near = { x: Float -> Math.abs(x / pageScale - 1f) < 0.01f }
+            val across = if (laidOut[0] > 0f) width / laidOut[0] else 0f
+            val down = if (laidOut[1] > 0f) height / laidOut[1] else 0f
+            if (near(across)) zoomTo(maxOf(across, if (near(down)) down else 0f) * 1.00002f)
         }
     }
 
@@ -598,7 +679,10 @@ open class AppWindow(
             val dm = context.resources.displayMetrics
             val f = if (laid) fit(w, h) else fit(dm.widthPixels, dm.heightPixels)
             val s = host.pixelScale * f
+            // `cover`: how much more than `scale` it takes for a page of that many whole px to
+            // reach the card's edges, where the card isn't a whole number of them.
             val size = if (laid) JSONObject().put("width", Math.round(w / s)).put("height", Math.round(h / s))
+                .put("cover", maxOf(1f, w / (Math.round(w / s) * s), h / (Math.round(h / s) * s)).toDouble())
                 else JSONObject(host.screenSize(emulated)).let { JSONObject().put("width", Math.round(it.getInt("width") / f)).put("height", Math.round(it.getInt("height") / f)) }
             return size.put("scale", s.toDouble()).toString()
         }

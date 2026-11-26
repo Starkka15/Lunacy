@@ -1,5 +1,9 @@
 package org.webosarchive.lunacy.shell
 
+import org.webosarchive.lunacy.card.forScreen
+import org.webosarchive.lunacy.card.nduid
+import org.webosarchive.lunacy.card.serial
+import org.webosarchive.lunacy.card.androidComponent
 import android.app.Activity
 import android.graphics.Color
 import android.os.Bundle
@@ -7,6 +11,8 @@ import android.util.Log
 import android.view.WindowManager
 import android.webkit.WebView
 import org.json.JSONObject
+import org.webosarchive.lunacy.card.AndroidAssets
+import org.webosarchive.lunacy.card.AndroidServerHooks
 import org.webosarchive.lunacy.card.AppFiles
 import org.webosarchive.lunacy.card.AppInfo
 import org.webosarchive.lunacy.card.AppRegistry
@@ -16,6 +22,7 @@ import org.webosarchive.lunacy.card.PhotoCache
 import org.webosarchive.lunacy.card.UpdateService
 import org.webosarchive.lunacy.card.jsString
 import org.webosarchive.lunacy.card.AppServer
+import org.webosarchive.lunacy.card.ShareToEmail
 import org.webosarchive.lunacy.card.AppWindow
 import org.webosarchive.lunacy.card.ApplicationManager
 import org.webosarchive.lunacy.card.Bus
@@ -100,8 +107,8 @@ class ShellActivity : Activity(), WindowHost {
     /** Every sign of having been asleep or frozen, answered as a webOS resume. */
     private val sleepWakeLazy = lazy { SleepWake(this, power) }
     private val sleepWake by sleepWakeLazy
-    private val powerService by lazy { PowerService(this, power) }
-    private val activityManagerLazy = lazy { ActivityManager(this, power) }
+    private val powerService by lazy { PowerService(org.webosarchive.lunacy.card.AndroidKeyedStore(this, "power-timeouts"), power) }
+    private val activityManagerLazy = lazy { ActivityManager(org.webosarchive.lunacy.card.AndroidBattery(this), power) }
     private val activityManager by activityManagerLazy
     /** The shell's db8s and connection manager, closed with it ([onDestroy]). */
     private val closeOnDestroy = ArrayList<() -> Unit>()
@@ -135,15 +142,26 @@ class ShellActivity : Activity(), WindowHost {
         pdkRuntimeOf?.takeIf { it.first == d }?.let { return it.second }
         // A PDK app saw its device's own screen, whatever way it was held: the TouchPad's
         // 1024 x 768 landscape panel, the Pre3's 480 x 800 portrait one. The card scales it.
-        val (w, h, dpi) = if (d == DeviceProfile.PRE3) Triple(480, 800, 260) else Triple(1024, 768, 132)
+        // On a Surface Duo a PDK app is the TouchPad's, whatever the shell's layout: Lunacy has
+        // one of its screens, a TouchPad's 4:3 held as one plays (1800 x 1350), and the
+        // TouchPad's own way of showing PDK apps - phone-only ones through portability, games
+        // turning themselves by tilt - is what they draw right for there. As the Pre3's, GL
+        // games drew for a portrait screen and came out sideways and cut off (Atlantis, Worms,
+        // Where's My Water; codepoet, 2026-11-26).
+        val pd = if (org.webosarchive.lunacy.card.isSurfaceDuo) DeviceProfile.TOUCHPAD else d
+        val (w, h, dpi) = if (pd == DeviceProfile.PRE3) Triple(480, 800, 260) else Triple(1024, 768, 132)
         return PdkRuntime(this, java.io.File(filesDir, "cryptofs/apps/usr/palm/applications"),
-            w, h, dpi, d.platformVersion, d.modelNameAscii, DeviceProfile.nduid(this), webos)
+            w, h, dpi, pd.platformVersion, pd.modelNameAscii, DeviceProfile.nduid(this), webos)
             .also { pdkRuntimeOf = d to it }
     }
     private var androidAppsAt: AndroidApps? = null
     /** Proof of concept: Android's own apps in the launcher, for Lunacy as the home screen. Its icons are at the shell's scale. */
     private val androidApps: AndroidApps get() =
-        androidAppsAt ?: AndroidApps(this, files, luna.px(Launcher.Params.ICON.toInt())).also { androidAppsAt = it }
+        androidAppsAt ?: AndroidApps(this, files, luna.px(Launcher.Params.ICON.toInt())).also {
+            androidAppsAt = it
+            // Read off the main thread; the launcher, dock and Just Type follow when it is in.
+            it.refresh { if (androidAppsAt === it) { setLauncherApps(); showDock() } }
+        }
     private var androidById: Map<String, AppInfo> = emptyMap()
     /** webOS apps pinned to Android's own home screen, when Lunacy isn't it. */
     private val homeScreenPins by lazy { HomeScreenPins(this) }
@@ -247,7 +265,14 @@ class ShellActivity : Activity(), WindowHost {
             this@ShellActivity.install(source, requester, onProgress, banners, onDone)
         override val pdkAvailable get() = pdkRuntime.available
         override val running: Map<String, List<AppWindow>> get() = lifecycle.apps
-        override fun closeWindow(window: AppWindow) = lifecycle.windowClosed(window)
+        override fun closeWindow(window: org.webosarchive.lunacy.card.RunningWindow) { (window as? AppWindow)?.let { lifecycle.windowClosed(it) } }
+        // An Android package goes to Android's installer, and a link, an email, a phone number or a
+        // map to Android's own apps (WebosLinks).
+        override fun openHostPackage(target: String): String? =
+            org.webosarchive.lunacy.card.WebosLinks.androidPackage(target, jsServices.root)?.let { org.webosarchive.lunacy.card.WebosLinks.open(this@ShellActivity, it) }
+        override fun openHostLink(appId: String, params: JSONObject?, target: String): String? =
+            org.webosarchive.lunacy.card.WebosLinks.intentFor(appId, params, target)?.let { org.webosarchive.lunacy.card.WebosLinks.open(this@ShellActivity, it) }
+        override val freeBytes get() = filesDir.usableSpace
         override fun appsChanged() = this@ShellActivity.appsChanged()
         override fun launchPointsChanged() { setLauncherApps(); showDock() }
         override fun showDock() = chrome.showDock()
@@ -284,8 +309,8 @@ class ShellActivity : Activity(), WindowHost {
             androidApps.forget(pkg)
             AndroidNotifications.forget(pkg)
             androidById.keys.filter { it.startsWith("${AndroidApps.PREFIX}$pkg/") }.forEach { luna.forgetIcons(it) }
-            setLauncherApps()
-            showDock()
+            val apps = androidApps
+            apps.refresh { if (androidAppsAt === apps) { setLauncherApps(); showDock() } }
         }
     }
     /** A shortcut was pinned or unpinned, or its app changed it: the tiles follow, with new icons. */
@@ -352,6 +377,7 @@ class ShellActivity : Activity(), WindowHost {
         override val displayService get() = this@ShellActivity.displayService
         override val universalSearch: UniversalSearch? get() = if (this@ShellActivity::universalSearch.isInitialized) this@ShellActivity.universalSearch else null
         override val hiddenApps get() = this@ShellActivity.hiddenApps
+        override val androidAppsReady get() = androidApps.ready
         override fun launchPoints() = this@ShellActivity.launchPoints()
         override fun justTypeApps() = (registry.launchPoints + addedById.values + androidById.values).filter { it.id !in hiddenApps }
         override fun appById(id: String) = this@ShellActivity.appById(id)
@@ -365,7 +391,7 @@ class ShellActivity : Activity(), WindowHost {
         override fun scaleChanged() { androidAppsAt = null }
     }
     /** What the apps' lifecycle asks of the shell. */
-    private val lifecycleShell = object : AppLifecycle.Host {
+    private val lifecycleShell = object : LifecyclePlatform.Shell {
         override val registry get() = this@ShellActivity.registry
         override val profile get() = this@ShellActivity.profile
         override val pdkRuntime get() = this@ShellActivity.pdkRuntime
@@ -381,7 +407,10 @@ class ShellActivity : Activity(), WindowHost {
         override fun windowGone(window: AppWindow) { if (screenAwake.remove(window)) holdScreen() }
     }
     /** The running apps and their windows (AppLifecycle). After [shellHandler], which it posts to. */
-    private val lifecycle: AppLifecycle by lazy { AppLifecycle(this, this, bus, cardHost, lifecycleShell, shellHandler) }
+    private val lifecycle: AppLifecycle by lazy {
+        val platform = LifecyclePlatform(this, this, bus, cardHost, lifecycleShell)
+        AppLifecycle(bus, platform, platform, HandlerScheduler(shellHandler))
+    }
     private fun launch(appId: String, params: JSONObject? = null, placement: Placement = Placement.CARD, launchedBy: String? = null) =
         lifecycle.launch(appId, params, placement, launchedBy)
 
@@ -416,15 +445,17 @@ class ShellActivity : Activity(), WindowHost {
         // What webOS's syslogd kept, and novacomd's device side: the SDK's tools over adb.
         SysLog.start(webos.root)
         Novacom(webos) { DeviceProfile.nduid(this) }.start()
-        files = AppFiles(assets, installed, webos.root, java.io.File(applicationInfo.sourceDir))
-        jsServices = JsServices(bus, files.root, webos)
+        files = AppFiles(AndroidAssets(assets), installed, webos.root, java.io.File(applicationInfo.sourceDir))
+        jsServices = JsServices(bus, files.root, webos) { spec, open ->
+            org.webosarchive.lunacy.card.Extractfs.read(spec, org.webosarchive.lunacy.card.Extractfs.Opener(open))?.bytes
+        }
         nativeServices = NativeServices(bus, webos) { pdkRuntime }
-        server = AppServer(assets, files, jsServices.root, java.io.File(filesDir, "framework-art"))
+        server = AppServer(AndroidAssets(assets), files, jsServices.root, java.io.File(filesDir, "framework-art"), AndroidServerHooks)
         mediaServer = MediaServer(jsServices.root)
         registry = AppRegistry(files)
         handlers = ContentHandlers(registry, webos.root)
         addedLaunchPoints = LaunchPoints(webos.root, files)
-        Http.init(assets)
+        Http.init(AndroidAssets(assets), org.webosarchive.lunacy.card.AndroidCookies)
         packages = Packages(files.root, java.io.File(cacheDir, "packages"), webos)
         // Native services already in the webOS root are on the bus from the start, before the
         // configurator sends the file cache its types, as ls-hubd knew every service file at
@@ -446,7 +477,10 @@ class ShellActivity : Activity(), WindowHost {
             // services and activities again on its closed bus, and launched the boot apps.
             runOnUiThread {
                 if (isDestroyed || live?.get() !== this) { Log.i(AppServer.TAG, "webOS root ready for a shell that has gone"); return@runOnUiThread }
-                jsServices.reload(); nativeServices.reload(); appsChanged(); activityManager.enable(); powerService.enable(); afterFirstUse(); androidNotificationsChanged(); FontWarmer(this, server).warmWhenIdle()
+                jsServices.reload(); nativeServices.reload(); appsChanged(); activityManager.enable(); powerService.enable()
+                lifecycle.bootSettled = { !activityManager.bootActivitiesPending() }
+                lifecycle.bootPending = { activityManager.bootActivitiesDescribed() }
+                afterFirstUse(); androidNotificationsChanged(); FontWarmer(this, server).warmWhenIdle()
             }
         }, "webos-root").start()
 
@@ -609,8 +643,17 @@ class ShellActivity : Activity(), WindowHost {
         // A webOS app's icon on Android's home screen. Taken once: the activity is singleTask
         // and a re-created one would otherwise open it again.
         if (intent.action == HomeScreenPins.ACTION_OPEN_APP) {
-            intent.getStringExtra(HomeScreenPins.EXTRA_APP)?.let { lifecycle.openDirect(it) }
+            intent.getStringExtra(HomeScreenPins.EXTRA_APP)?.let { id -> lifecycle.launchFromOutside(bootAppsToCome()) { lifecycle.openDirect(id) } }
             intent.action = null
+        }
+        // Android's Share, or a mailto: link, from another app: Email's compose card, opened
+        // as a pinned app is, so that sending or closing it goes back to that app. Taken once.
+        // Shared files are copied into the webOS files first, off this thread, once the root is up.
+        EmailShare.shared(intent)?.let { shared ->
+            lifecycle.launchFromOutside(bootAppsToCome()) {
+                shared.params(this, webos.root) { p -> shellHandler.post { if (!isDestroyed) lifecycle.openDirect(ShareToEmail.EMAIL, p) } }
+            }
+            intent.action = null; intent.data = null
         }
         intent.takeString("launch")?.let { id ->
             val raw = intent.takeString("params")
@@ -619,7 +662,7 @@ class ShellActivity : Activity(), WindowHost {
                     .onFailure { e -> Log.w(AppServer.TAG, "launch $id: params is not JSON (${raw.length} characters)") }
                     .getOrNull()
             }
-            launch(id, params)
+            lifecycle.launchFromOutside(bootAppsToCome()) { launch(id, params) }
         }
         if (intent.getBooleanExtra(EXTRA_EXHIBITION, false)) { intent.removeExtra(EXTRA_EXHIBITION); exhibitions.startDreamExhibition() }
         // Android 5's am has no send-trim-memory; this stands in for it (Docs/dev-workflow.md).
@@ -754,6 +797,12 @@ class ShellActivity : Activity(), WindowHost {
      * account when one exists (a sign-in during First Use). Called once the webOS root's
      * services are up, and when First Use finishes, where the device would reboot.
      */
+    /**
+     * Whether the boot-time apps are still to start: they do once First Use is done
+     * ([afterFirstUse]). Before that the launch goes now, as First Use's own does.
+     */
+    private fun bootAppsToCome() = LunacyService.firstUseDone(this)
+
     private fun afterFirstUse() {
         if (!LunacyService.firstUseDone(this) || !::webos.isInitialized) return
         lifecycle.launchBootTimeApps()
@@ -770,11 +819,37 @@ class ShellActivity : Activity(), WindowHost {
             launch(LunacyService.FIRST_USE_APP, JSONObject().put("only", "location"))
         }
         val prefs = java.io.File(webos.root, "var/luna/preferences")
-        runCatching { prefs.mkdirs(); java.io.File(prefs, "ran-first-use").createNewFile() }
-        if (java.io.File(prefs, "first-use-profile-created").exists()) return
+        val ranFirstUse = java.io.File(prefs, "ran-first-use")
+        val profileMade = java.io.File(prefs, "first-use-profile-created")
+        // The configurator holds back every activity file not marked firstUseSafe until both
+        // flags exist (Configurator.activities): the contacts linker's watch, db8's purge,
+        // apps' own. A device rebooted here and its configurator sent them at that boot;
+        // Lunacy sends them now, once the flags are down. Before 2026-11-15 nothing did until
+        // Lunacy next started, so a fresh install's Android contacts reached db8 and never
+        // the Contacts list (no linker), on the Kyocera.
+        val configureAfter = !ranFirstUse.exists() || !profileMade.exists()
+        runCatching { prefs.mkdirs(); ranFirstUse.createNewFile() }
+        if (profileMade.exists()) {
+            if (configureAfter) configurator.run()
+            return
+        }
         bus.call("", "palm://com.palm.accountservices/createNovaAccount", "{\"createDefaultAccount\":true}", privateBus = true) { r ->
             Log.i(AppServer.TAG, "firstuse-createDefaultAccount: $r")
         }
+        // The service answers before the account is made, and writes the flag as it makes it
+        // (1.1 s after the answer on the Kyocera): the configurator waits for the flag itself.
+        configureOnceProfileMade(profileMade, PROFILE_FLAG_WAIT_MS)
+    }
+
+    private fun configureOnceProfileMade(flag: java.io.File, leftMs: Long) {
+        if (isDestroyed) return
+        if (flag.exists()) {
+            Log.i(AppServer.TAG, "first use: profile account made, configuring what waited for it")
+            configurator.run()
+            return
+        }
+        if (leftMs <= 0) { Log.w(AppServer.TAG, "first use: no profile account after ${PROFILE_FLAG_WAIT_MS / 1000} s; the rest is configured at the next start"); return }
+        shellHandler.postDelayed({ configureOnceProfileMade(flag, leftMs - PROFILE_FLAG_STEP_MS) }, PROFILE_FLAG_STEP_MS)
     }
 
     /** The installed apps changed (an install, a removal, a script's rescan): the launcher hears it. */
@@ -1021,26 +1096,8 @@ class ShellActivity : Activity(), WindowHost {
      * X-Palm-Carrier is: the reference TouchPad answers "c090-01" for both. Help builds its
      * content URL from it (help.webosarchive.org/en-us/c090-01/index.json).
      */
-    private fun hostPreference(key: String): Any? {
-        val locale = resources.configuration.locale
-        val country = locale.country.lowercase().ifEmpty { "us" }
-        val region = JSONObject().put("countryCode", country)
-            .put("countryName", java.util.Locale("", country.uppercase()).getDisplayCountry(java.util.Locale.ENGLISH))
-        return when (key) {
-            "locale" -> JSONObject().put("languageCode", locale.language.lowercase().ifEmpty { "en" })
-                .put("countryCode", country).put("phoneRegion", region)
-            "region" -> region
-            "timeFormat" -> if (android.text.format.DateFormat.is24HourFormat(this)) "HH24" else "HH12"
-            "x_palm_carrier" -> profile.carrierCode
-            // A device always has a wallpaper preference: its factory default until one is
-            // picked, in this shape with no thumbnail (/etc/palm/defaultPreferences.txt on the
-            // reference TouchPad). Lunacy's default is the one it shows, which it ships into
-            // /media/internal/wallpapers. Email's compose window draws it behind the message.
-            "wallpaper" -> JSONObject().put("wallpaperName", Luna.DEFAULT_WALLPAPER)
-                .put("wallpaperFile", "/media/internal/wallpapers/${Luna.DEFAULT_WALLPAPER}").put("wallpaperThumbFile", "")
-            else -> null
-        }
-    }
+    private fun hostPreference(key: String): Any? = SystemService.devicePreference(key, resources.configuration.locale,
+        android.text.format.DateFormat.is24HourFormat(this), profile.carrierCode, Luna.DEFAULT_WALLPAPER)
 
     /**
      * PalmSystem's locale fields and clock format. webOS reported what the device was set to,
@@ -1211,7 +1268,8 @@ class ShellActivity : Activity(), WindowHost {
     }
 
     private fun registerServices() {
-        SystemProperties(this).register(bus)
+        SystemProperties({ DeviceProfile.forScreen(this) }, { DeviceProfile.nduid(this) },
+            { profile -> DeviceProfile.serial(this, profile) }).register(bus)
         // webOS's preference and wallpaper store, and the two display settings Android lets
         // Lunacy really set. See Docs/architecture.md, "Settings".
         displayService = DisplayService(this)
@@ -1236,6 +1294,10 @@ class ShellActivity : Activity(), WindowHost {
             // Music holds media/lockVolumeKeys while it is in front: the keys work its volume.
             lockVolumeKeys = { on -> volumeControlStream = if (on) android.media.AudioManager.STREAM_MUSIC else android.media.AudioManager.USE_DEFAULT_STREAM_TYPE })
         audio.register(bus)
+        // Android's Wi-Fi as webOS's wifi service: its state, and its switch (Night Moves).
+        org.webosarchive.lunacy.card.WifiService(this).also { w -> w.register(bus); closeOnDestroy += { w.close() } }
+        // And its Bluetooth as webOS's btmonitor: the radio and its switch (Night Moves).
+        org.webosarchive.lunacy.card.BtMonitorService(this).also { b -> b.register(bus); closeOnDestroy += { b.close() } }
         // Lunacy's own service, on its own name: the environment it really runs in, and
         // Android's settings screens for the settings Android owns.
         lunacyService = LunacyService(this, registry, jsServices, jsServices.root, object : ShellHooks {
@@ -1252,7 +1314,7 @@ class ShellActivity : Activity(), WindowHost {
             override fun pinStatus() = homeScreenPins.status()
             override fun pinToHome(app: AppInfo, icon: android.graphics.Bitmap?) = homeScreenPins.pin(app, icon)
         }).also { it.register(bus) }
-        val connections = ConnectionManager(this) { sleepWake.blocked }.also { it.register(bus) }
+        val connections = ConnectionManager(org.webosarchive.lunacy.card.AndroidNetwork(this) { sleepWake.blocked }).also { it.register(bus) }
         closeOnDestroy += connections::stop
         sleepWake.onBlockedChanged = connections::changed
         sleepWake.onBlocked = activityManager::networkBlocked
@@ -1284,11 +1346,13 @@ class ShellActivity : Activity(), WindowHost {
         tempdb.onWrites(SYNC_STATE_KIND) { syncStateChanged(tempdb) }
         // Not the home app, with mail: a foreground service keeps the system from being frozen (BackgroundWork).
         backgroundWork = BackgroundWork(this, db8) { homeScreenPins.lunacyIsHome() }.also { it.start(); closeOnDestroy += it::stop }
+        // With mail: Email is offered in Android's Share and for mailto: links (EmailShare).
+        EmailShare(this, db8).start()
         // Documents', photos' and videos' indexes, answered from the folders themselves (FileIndex, MediaIndex).
         FileIndex(jsServices.root).attach(db8)
         // The music library, from Android's media library (MusicLibrary): its songs go in with the ringtones.
         val musicLibrary = MusicLibrary(this, jsServices.root).also { it.attach(db8) }
-        MediaIndex(jsServices.root).also { it.music = musicLibrary::songs }.attach(db8, bus)
+        MediaIndex(jsServices.root).also { it.music = musicLibrary::songs; it.attach(db8, bus); it.registerState(bus) }
         // Photos' full-view copies at the screen's size (PhotoCache; LunaRuntimes/photos-service 0001).
         PhotoCache.measure(this)
         PhotoCache.refresh(this, bus, jsServices.root)
@@ -1317,13 +1381,13 @@ class ShellActivity : Activity(), WindowHost {
         securityPolicy = SecurityPolicy(bus, lockHost, java.io.File(filesDir, "securitypolicy.json"))
         securityPolicy.register()
         securityPolicy.load()
-        applicationManager = ApplicationManager(this, registry, handlers, addedLaunchPoints, files, packages, jsServices, webos, appManagerShell)
+        applicationManager = ApplicationManager(registry, handlers, addedLaunchPoints, files, packages, webos, appManagerShell)
             .also { it.register(bus) }
         val keys = Keys(this).also { it.register(bus) }
         // What Music plays is Android's media session too; its controls come back as webOS's media keys (NowPlaying).
         MediaBroadcast(this).register(bus)
         NowPlaying.onKey = { k -> runOnUiThread { keys.mediaKey(k) } }
-        universalSearch = UniversalSearch(this) { registry.apps }.also {
+        universalSearch = UniversalSearch(org.webosarchive.lunacy.card.UniversalSearchStore(this)) { registry.apps }.also {
             it.register(bus)
             it.onChange = { runOnUiThread { chrome.searchChanged() } }
             chrome.searchReady(it)
@@ -1403,6 +1467,9 @@ class ShellActivity : Activity(), WindowHost {
     }
 
     companion object {
+        /** How long [afterFirstUse] waits for the profile account's flag, and how often it looks. */
+        private const val PROFILE_FLAG_WAIT_MS = 60_000L
+        private const val PROFILE_FLAG_STEP_MS = 500L
 
         /** The shell that is up, if any: a second one hands off to it ([onCreate]). */
         private var live: java.lang.ref.WeakReference<ShellActivity>? = null
@@ -1433,8 +1500,10 @@ class ShellActivity : Activity(), WindowHost {
         const val SYNC_STATE_KIND = "com.palm.account.syncstate:1"
     }
 
-    /** A keyboard's printable key may open Just Type (ShellChrome.typed). */
+    /** A keyboard's printable key may open Just Type (ShellChrome.typed); a remote's D-pad works the launcher. */
     override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
+        // A TV remote in the launcher (experimental, branch android-tv); in a card, the card's own.
+        if (::chrome.isInitialized && org.webosarchive.lunacy.card.RemoteKeys.fromRemote(event) && chrome.remoteKey(event)) return true
         if (::chrome.isInitialized && chrome.typed(event)) return true
         return super.dispatchKeyEvent(event)
     }

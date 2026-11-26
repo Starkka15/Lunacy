@@ -31,14 +31,380 @@ after 1.0.
 - ~~**Exhibition:** a button in its settings that opens Android's Screen Saver settings~~ done
   2026-11-08 (luna-deltas B24).
 
-Before shipping 1.0, as for every release: the latest App Catalog bundled (6.2.2931 as of
-2026-11-08, the same as the Museum's).
+Before shipping 1.0, as for every release: the latest App Catalog bundled (6.3.3000 since
+2026-11-19, codepoet's package for 1.1.0; 6.3.2931 was 1.0's).
 
-## Where things stand (2026-11-14)
+## Where things stand (2026-11-26)
 
-**Feature freeze (codepoet, 2026-11-09, at 0.9.5).** Until 1.0, Lunacy itself takes bug fixes
-only; the one exception is a change F-Droid needs. A new idea goes on the post-1.0 list.
-LunaKeyboard is separate: it needs work, and that work isn't part of 1.0's stabilisation.
+**Released:** Lunacy 1.2.0 (build 823, from commit 2e58435; the tag `1.2.0` and the GitHub
+release are codepoet's), 2026-11-26, and in the F-Droid feed (checked against the server, file
+by file). Everything is on `main`; `android-tv` was merged into it for 1.2.0.
+
+**Lunacy is in maintenance from 1.2.0** (codepoet, 2026-11-26: stepping back to other projects
+for a while). Fixes and community pull requests keep it going; the first, alan-morford's
+keyboard tap sounds, is in 1.2.0. For anyone picking it up:
+- **Read first:** [CLAUDE.md](../CLAUDE.md) (the rules: rule 0, the look and feel, above all;
+  no per-app hacks), [architecture.md](architecture.md), [dev-workflow.md](dev-workflow.md)
+  (devices, tools, inspecting cards), [BUILDING.md](../BUILDING.md).
+- **A release:** commit; `./build.sh release` then `./build.sh debug` (the six APKs and one
+  `SHA256SUMS`); a round as [test-plan.md](test-plan.md) says, one build on every device and
+  one fresh install among them; then `Meta/fdroid/update-repo.sh` and an upload of the feed's
+  `repo/` and `archive/` only (never the folder: it holds the key), checked against the server.
+  Before each release, the newest App Catalog bundled (6.3.3000 since 1.1.0).
+- **Where fixes are recorded:** [fix-log.md](fix-log.md) (each fix and the layer it landed
+  in), `LunaRuntimes/*/CHANGES.md` (each framework patch; Enyo and Mojo patches go into
+  webos-sdk-redux too), [luna-deltas.md](luna-deltas.md) (every difference from webOS), and
+  [android5-setup.md](android5-setup.md) (every change to a test device).
+
+**1.2.0 brought** (since 1.1.0):
+- webOS CE 3.2.0: HP's name out of what people see, by CE's own rules (`hp_wording.py`);
+  the App Catalog icon for HP's bag; Device Info's About headed by Lunacy's robot; apps told
+  webOS CE 3.2.0 (`platformVersion` 3.2.0, `hpwOS/3.2.0`, "webOS TouchPad"), measured on the
+  reference TouchPad on 3.2.0. `get-assets-from-touchpad.sh` takes a 3.1.0 or 3.2.0 TouchPad.
+- Android's font size no longer reaches webOS pages (display size still does).
+- The Surface Duo and Duo 2: PDK apps as a TouchPad's, turned by their card ([pdk.md](pdk.md)).
+- Android TV, experimental: the TV's launcher, the remote in cards, the launcher, the card view
+  and the dock ([android-tv.md](android-tv.md)).
+- LunaKeyboard: the TouchPad's tap sounds, a buzz on keys, the setup screen in Pre Keyboard's
+  arrangement (PR #3, alan-morford); auto-correct ranking from webOS CE's SmartKey.
+- Email in Android's Share and for `mailto:` links.
+- Fixes: no ANR as the shell starts (Android's apps read off the main thread); Mojo's contacts
+  builtin parses again (broken since 0.7.0); no `.orig` files in the assets.
+- Alongside: webOS Account 1.2.1 (webos-community-account) installs on Lunacy, without First
+  Use's Wi-Fi scanning or "Skip Account Setup"; its `package.sh --rootfs` builds it without a
+  TouchPad. Its upload to the App Museum is codepoet's.
+
+**Open after 1.2.0, the likeliest next work** (besides "Open, carried forward" below):
+- **PDK games on phones** (the Pre3 profile): GL games draw for the Pre3's portrait surface, so
+  on the Nexus 5 Atlantis is upside down and cut off and Where's My Water shrunk, as in 1.1.0
+  ([pdk.md](pdk.md), "Open, on phones"). The Duo's answer doesn't carry over.
+- **Radiant Defense on the Duo** crashes in its own code; it runs on the A7 Lite and Fold3.
+- **The device test:** close each card as section 4 goes (the Nexus 5 ran out of GPU memory
+  with twenty open), and a crash check that sees a crash Lunacy recovered from.
+- **Many open cards on a small device:** webOS warned "too many cards" when memory ran low;
+  Lunacy has nothing like it.
+- **The Duo's two screens:** a card on each, or a layout that keeps clear of the hinge
+  (codepoet's ideas, 2026-11-26; only the PDK turn was done).
+- **webOS CE 3.2.0's time zone table** wasn't taken: Lunacy follows Android's rules (codepoet).
+- **`com.palm.wifi`** has no network scan (`findnetworks`), by choice: nothing needs it since
+  webOS Account 1.2.1, and a made-up list would break rule 2.
+
+### The 1.2.0 candidate's round (2026-11-26)
+
+Three candidates: 817 (stopped for the Nexus 7's ANR as the shell starts, fixed in 4aa3da5),
+821 (with alan-morford's keyboard PR #3; stopped for the Surface Duo's PDK games, fixed in
+b1d9e35) and 823, the one that passed. codepoet checked 823 on the Duo by hand first.
+
+```
+Build under test:  1.2.0, build 823, commit 2e58435 (branch android-tv); release and debug, both ABIs and the keyboard
+Tier 2:            fresh-install.sh      A7 Lite: 49 passed / 0 failed                  test-results/823/fresh-a7lite.txt
+                   device-test.sh        in place, data kept: Duo 48/0, Fold3 58/0, Pixel Tablet 54/0, HP 10 G2 46/0,
+                                         Nexus 7 47/0, Nexus 5 46/2 (a Just Type settings card past 25 s and Email's
+                                         third accounts reload: the phone's slowness, codepoet)
+                   pdk-sweep.sh          scenarios and a sample: A7 13/13, Fold3 17/17, Pixel Tablet 17/17, HP 10 G2 13/13,
+                                         Nexus 5 13/13, Nexus 7 13/13, Duo 14 started / 2 exited (below)
+Every device:      Lunacy and LunaKeyboard 823
+```
+
+- **Surface Duo:** Worms exited once inside its movie decoder (libsmpeg) and then ran three times
+  cleanly; Radiant Defense (codepoet's, sampled) crashes every time on the Duo (a null pointer in
+  its own code), held either way, and runs on the A7 Lite and the Fold3 (Adreno 660): the Duo's
+  own (Adreno 640, Android 12). Not holding the release (codepoet).
+- **Nexus 5, under the device test's load:** once, with some twenty cards open, Android's renderer
+  ran out of GPU memory for a layer and Lunacy restarted (817's rerun). The test's own load, not a
+  user's; and device-test's crash check missed it (it reads the logs of its two starts). Both are
+  for after the release: closing each card as the test goes, and a crash check that sees one.
+- The keyboard's subtype, gone with PR #3, left Luna Keyboard switched on and default where it was
+  (Fold3, Pixel Tablet).
+- **Nexus 5 (codepoet):** Atlantis comes up upside down and cut off, Where's My Water shrunk and cut
+  off at the right. Not new: 1.1.0 (793, built from its tag) shows both the same on the same phone,
+  side by side with 823. GL games on the Pre3 profile draw for the Pre3's portrait screen; the
+  Duo's answer (the TouchPad's profile) doesn't carry to a phone. For after the release.
+
+## Where things stood (2026-11-19)
+
+**Released:** Lunacy 1.1.0 (build 792, tag `1.1.0`; GitHub and the F-Droid feed), 2026-11-19.
+**webos-sdk-redux 0.5** (tag `0.5-Release`), and **Luna DE 0.5.1**, Lunacy's desktop shell, as
+that project's release `DE-0.5.1` for Linux, macOS and Windows (2026-11-19; a maintenance
+release of Luna DE alone, built from `main` at 3b05fc8).
+
+**In hand: Lunacy 1.1.0** (codepoet), which brings `luna-de`'s refactors to Android: the moves
+into LunaCore and the shared AppLifecycle, LauncherLayout, JustTypeSearch and NovacomProtocol, so
+Android and Luna DE run the same code.
+- **Where it is:** `luna-de` was merged into `main` on 2026-11-19 (codepoet) and the two branches
+  were the same commit until the branch was deleted that day: everything is on `main` now.
+- **Since the round below** (build 775), from codepoet's daily use of 780: Email's message stays
+  at the zoom it is pinched to, Clock has no white edge on a card that isn't a whole number of
+  its px (the Fold3's cover screen), and Screen & Lock in Luna DE is its Wallpaper group alone
+  ([fix-log.md](fix-log.md), 2026-11-19).
+- **Tested, build 789 (2026-11-19):** `test.sh` 12 passed, 0 failed, 1 skipped; `device-test.sh`
+  on the Pixel Tablet (55 passed, 0 failed), the Fold3 folded (56, 0) and the Nexus 5 (48, 0, 1
+  skipped: the sound check on Android 6), `Docs/test-results/789`. The pinch was driven on the
+  Pixel Tablet only, and confirmed there by codepoet's hands; Clock's edge on the Fold3 only.
+  Build 788's passes are in `Docs/test-results/788`: the Fold3's two there failed on cards
+  opened behind its lock screen, which the pass now names and stops at.
+- **Built:** `./build.sh publish` on 2026-11-19, build 792 from 91f29a6 (pushed, `main` and
+  `luna-de`): the three release APKs, the three debug ones and the GPL source archive in `out/`,
+  `out/SHA256SUMS` sha256 0e26f620ae9e321e541358b6b2e62d771b8f6c667d3109799d91cab2182de32f.
+- **Before it ships:** the test plan's section 13 on the release build; tier 3, codepoet's. The latest App Catalog is in: 6.3.3000, bundled after
+  build 789's passes; in build 791 it opens as 6.3.3000 with no errors on the Pixel Tablet, the
+  Fold3 and the Nexus 5 (no full pass was run on 791).
+
+**Luna DE (2026-11-18)** got a round of fixes from codepoet's first Catalog apps in it
+([luna-de.md](luna-de.md), "2026-11-18"): the device's properties, window scrollbars, activation at
+`stageReady`, notification sounds, the file picker, a service's shell commands, the desktop's own
+folders under `/media/internal`, the thumbnailer, the media index (Photos & Videos), the chosen
+wallpaper, and Screen & Lock without Android's rows. They are in 1.1.0's code; a Luna DE release
+with them hasn't been made (its version is the SDK's). Since, 2026-11-19 (codepoet): Screen &
+Lock's brightness, dimming, timeout and Secure Unlock rows are left out in Luna DE. Open there: no music library; a frame
+from another app's origin has no bridge; `listAllHandlersForUrl` is unanswered (on Android too).
+
+### The 1.1.0 candidate's round (2026-11-18)
+
+Nothing was left on `main` to cherry-pick: its three commits ahead of the merge base are on
+`luna-de` already ("limit height", "update images", and this page's 2026-11-17 note). Between the
+branches the bundled apps, frameworks and compat scripts are the same files but for `host.js`,
+`curl.js` and Screen & Lock; the difference is the Kotlin that moved into LunaCore. The round
+used the test plan and added to it (sections 15 and 16).
+
+```
+Build under test:  1.0.2 (the version name is codepoet's to change), build 775, commit 52f362e (branch luna-de)
+                   out/SHA256SUMS sha256 de7d5c4c6afe860b420d63fda697be62c2233276901bd1d2a9db88a6a35a8918
+                                                       (debug only: both ABIs and the keyboard; no
+                                                        release build was made)
+Tier 1:            ./test.sh             11 passed / 0 failed / 1 skipped (build.sh debug --test ran it);
+                                         since, with the round's new tests: the service host's child
+                                         processes, and LunaCore's 98 unit tests (8 new)
+                   apk-inventory         both APKs: 9762 and 9763 files by content, 26 patches, 0 problems
+Tier 2:            fresh-install.sh      A7 Lite (Android 14): 49 passed / 0 failed    test-results/775/fresh-a7lite.txt
+                                         (3 test Android contacts -> the account, 3 people, 17 activities live)
+                                         HP 10 G2 (Android 5.0.1): 45 passed / 1 failed / 1 skipped
+                                                                                       test-results/775/fresh-hp10g2.txt
+                                         (the one: "Email's account query not seen (inconclusive)"; the
+                                         tablet's 256 KB log had dropped the line: streamed to a file, the
+                                         query was there, once. The check now keeps the log as it comes:
+                                         the pass again on that install, 46 passed, 0 failed, 1 skipped  test-results/775/hp10g2-after-fresh.txt)
+                   device-test.sh        every device on build 775, installed over what it had, data kept
+                   Fold3      (from 757) 55 passed / 0 failed                test-results/775/fold3.txt
+                   Pixel      (from 652) 54 passed / 0 failed                test-results/775/pixel-tablet.txt
+                   Nexus 5    (from 652) 48 passed / 0 failed / 1 skipped    test-results/775/nexus5.txt
+                   Nexus 7    (from 648) 47 passed / 0 failed / 1 skipped    test-results/775/nexus7.txt
+                   HP 10 G2   (from 617) 47 passed / 0 failed / 1 skipped    test-results/775/hp10g2.txt
+                                         (its first pass, straight after the jump from 0.9.7: Calendar,
+                                         Clock, Email and Messaging "no card within 25 s"; not reproduced
+                                         by script or by codepoet's hands on a second 617 -> 775 upgrade,
+                                         where each opened in 2 to 7 s: first-runs/)
+                   pdk-sweep.sh          Fold3 17/17                          test-results/775/pdk-fold3.txt
+                   app-sweep.sh          Fold3, 22 third-party web apps: every web app a card, no crash;
+                                         three uncaught errors, each the app's or the unchanged framework's
+                                         and the same on main (MeTube: listAllHandlersForUrl is unanswered
+                                         on both; Cable News: Mojo's WebView has no pageFocused; FeedSpider:
+                                         its own Cordova plugin)               test-results/775/apps-fold3.txt
+Against 1.0.2:     the Nexus 5's pass on 652 first (46 passed, 2 failed: a phone's late card, and the new
+                   Screen & Lock check's own mistake, since fixed), then on 775: first-runs/baseline-652-nexus5.txt
+                   Nexus 7: 652 fresh (47 / 0 / 1), 775 over it (47 / 0 / 1)  test-results/775/nexus7-upgraded-from-652.txt
+                   A7 Lite: 652 fresh, bus-snapshot.sh, 775 over it, again: 94 calls, and the diff is which apps
+                   were open, process ids and free storage; Lunacy's preference files unchanged
+                                                                               test-results/775/bus-snapshot-a7lite-652-to-775.diff
+By hand, driven over adb (Pixel Tablet, Nexus 5, A7 Lite): Photos & Videos' albums, thumbnails and a picture
+                   full screen; the file picker from Screen & Lock; notification sounds (two players start);
+                   the launcher's own tabs, a group and the dock kept through 652 -> 775; Just Type;
+                   palm-install, palm-launch, list and remove over the relay; a JS service's exec of curl
+                   (PWA Installer's fetch) through the changed host.js
+Tier 3:            not run: sections 7 to 14 are codepoet's
+
+What this run does NOT decide, despite being green:
+                   - anything only a person sees: rule 0 is tier 3, never tier 2
+                   - a release build (none was made), and section 13's install paths
+                   - mail beyond "no account has an error" (the Fold3's three accounts): nothing was sent
+                   - sleep and wake, the fold mid-use, Exhibition, the keyboard app (not reinstalled)
+```
+
+**Since (2026-11-18): the version name is 1.1.0** (e5bba2f, build 780, debug; `./build.sh debug
+--test`: 12 passed, 1 skipped, both APKs' inventories clean). The code is build 775's: the commits
+between are tests, scripts and these notes. It is on the Fold3 and the Pixel Tablet, installed over
+775 with their data kept, for codepoet to use daily before a release; the other four devices stay
+on 775. Not released, not merged into `main`, no release build made.
+
+## Where things stood (2026-11-15, end of day)
+
+**1.0 is out** (build 635, released by codepoet; F-Droid feed verified). That evening two bugs
+turned up that live only in a fresh install's first run, which no round had covered: every
+round device had been set up long before and restarted since.
+
+**1.0.1, to be released 2026-11-16** (codepoet: "too embarrassing" to release the same night).
+Every fix is on main, pushed:
+- **Android contacts reach the Contacts list on a new install** (68d0f0e). The activity files
+  the configurator holds back until First Use (the contacts linker's watch among them) were
+  only sent at the next start of Lunacy, so a new install's Android contacts sat in db8 behind
+  an empty list. In every release since 2026-10-07. A 1.0.0 install is mended by the update
+  itself (checked: an in-place update made 250 people from 455 Android contacts).
+- **Adding the Android account from Contacts' or Calendar's first screen makes the account**
+  (c932b97). Its page left out the template First Launch needs. Someone who hit this on 1.0.0
+  adds the account once more after updating (Accounts, or the app's account settings).
+- **A dashboard's two-digit count stays on one line** (f53b59a, Mojo patch 0005; the SDK
+  regenerated, webos-sdk-redux 772589a). No build carried it until 2026-11-16: debug builds
+  reused assets fetched before the patch, and the Fold3 still showed 16 as "1" over "6"
+  (codepoet). `build.sh debug` now fetches when a patch is newer than its assets (0e3edc9).
+- **Tests for it** (a2fdbfc): `Workbench/fresh-install.sh` (a clean install, First Use over the
+  bus, the Android account, device-test in that same run), two device-test checks (every waiting
+  activity is live; contacts have people), a test.sh check (account pages return their
+  template), and `Workbench/apk-inventory.py`, which build.sh runs on every APK.
+
+**Releasing 1.0.1:**
+1. This checkout to main (`git checkout main`; the luna-de work is on its own branch). `out/`
+   holds a luna-de debug APK: `./build.sh publish` clears it.
+2. `gradle.properties` to `versionName=1.0.1`, committed.
+3. `./test.sh`, then `./build.sh publish` (six APKs, the GPL tar, SHA256SUMS, the inventory).
+4. The fresh-install pass first, on the Galaxy Tab A7 Lite (it erases Lunacy's data there; the
+   Kyocera is codepoet's F-Droid update test device and is not touched, codepoet, 2026-11-16):
+   `Workbench/fresh-install.sh 192.168.10.27:5555 out/AndroidLuna-arm64-debug.apk Docs/test-results/NNN/fresh-a7lite.txt`,
+   then by hand: the Android account from Contacts' first screen (test-plan section 9).
+5. `device-test.sh` on the Fold3 and the Nexus 7 (the Fold3 ran a luna-de build:
+   reinstall it from `out/`); the PDK sweep. The Pixel Tablet is codepoet's for 1.0.0
+   testing: don't touch it unless they open it.
+6. The F-Droid feed (`Meta/fdroid/update-repo.sh`; codepoet uploads only `repo/` and `archive/`).
+7. Release notes: the three cases for 1.0.0 users of the Android account (mended by the update;
+   already fine if Lunacy was restarted since First Use; add the account once more if it was
+   never made).
+
+**The 1.0.1 round (2026-11-16):**
+
+```
+Build under test:  1.0.1, build 648, commit 1714852
+                   out/SHA256SUMS sha256 7a88175af80bc80dba20f8289af62959029fa45313a4109dde87d8c30f1e7dd8
+                                                       (six APKs: release + debug, both
+                                                        ABIs and the keyboard)
+Tier 1:            ./test.sh             10 passed / 0 failed / 1 skipped (build.sh release ran it)
+                   apk-inventory         every APK: 9762 or 9763 files by content, 26 patches,
+                                         0 problems (build.sh ran it)
+Tier 2:            fresh-install.sh      A7 Lite, debug: 43 passed / 0 failed  test-results/648/fresh-a7lite.txt
+                                         (3 test Android contacts -> the account, 3 people, 17 activities live)
+                   device-test.sh        every device on build 648
+                   Fold3      (debug)    50 passed / 0 failed     test-results/648/fold3.txt
+                   Pixel      (debug)    49 passed / 0 failed     test-results/648/pixel-tablet.txt
+                   Nexus 7    (debug)    42 passed / 0 failed     test-results/648/nexus7.txt
+                   pdk-sweep.sh          Fold3 17/17; Nexus 7 7/7 (9 not installed there);
+                                         Pixel 16/17: RoboCop exits, a sampled app, known since 0.9.3
+Tier 3:            test-results/648/human.txt; sections 7 to 14 are codepoet's, not run
+
+What this run does NOT decide, despite being green:
+                   - anything only a person sees: rule 0 is tier 3, never tier 2
+                   - a release build's in-page checks (they run on the debug build)
+                   - an account the round didn't sign in to
+                   - the count fix by eye in build 648 (measured in the page; the stylesheet
+                     checked on all four devices)
+                   - the update path from 1.0.0 through F-Droid (codepoet's, on the Kyocera)
+```
+
+The first 1.0.1 build of the day (647) was stopped: the inventory held an APK against
+`local-assets/`, which is how the count fix came to be in no build, so the check was made
+first (1714852) and the release built with it. Still to do: the F-Droid feed, the GitHub
+release, the release notes (step 7).
+
+**1.0.2 (2026-11-17):** one change since 1.0.1. Two people on 1.0.1 got no Android
+notifications in Lunacy, because they never found the Android Apps switch in Screen & Lock.
+First Use now offers Notification access once, on a page of its own, and from Android 11 the
+switch opens Lunacy's own entry on Android's screen (f337bfb, f524b4d; luna-deltas B14).
+
+**The 1.0.2 round (2026-11-17):**
+
+```
+Build under test:  1.0.2, build 652, commit 7998aa9
+                   out/SHA256SUMS sha256 e58863f001cde0384bf18ffdc2ce5ccf319fb86d1026c7973fe6549b91b845f4
+                                                       (six APKs: release + debug, both
+                                                        ABIs and the keyboard)
+Tier 1:            ./test.sh             10 passed / 0 failed / 1 skipped (build.sh release ran it)
+                   apk-inventory         every APK: 9762 or 9763 files by content, 26 patches,
+                                         0 problems (build.sh ran it)
+Tier 2:            fresh-install.sh      Nexus 5 (Android 6.0.1, arm32 debug), twice:
+                                         no Android contacts: 42 passed / 0 failed
+                                                              test-results/652/fresh-nexus5-no-contacts.txt
+                                         3 test Android contacts -> the account, 3 people,
+                                         17 activities live: 42 passed / 1 failed
+                                                              test-results/652/fresh-nexus5.txt
+                                         The failure: Screen & Lock, no card within 25 s. Not
+                                         repeated: 7 s in the run before, 4 s by hand after,
+                                         10 s in the device-test below. Its cause is unknown;
+                                         the log of that moment was gone.
+                   device-test.sh
+                   Nexus 5    (debug)    43 passed / 0 failed     test-results/652/nexus5.txt
+                   Pixel      (debug)    49 passed / 0 failed     test-results/652/pixel-tablet.txt
+                   pdk-sweep.sh          not run: nothing in the PDK runtime changed (codepoet)
+Tier 3:            codepoet's, not run
+
+What this run does NOT decide, despite being green:
+                   - First Use's Notifications page: the fresh install finishes First Use over
+                     the bus and walks no page, so no script saw it. codepoet looked at the page
+                     themselves (2026-11-17); which device is not recorded
+                   - the grant being noticed on the page after Android's screen
+                   - the Fold3 (it stays on the luna-de build, codepoet), the Nexus 7 and the
+                     A7 Lite (off the network)
+                   - anything only a person sees: rule 0 is tier 3, never tier 2
+                   - the update path from 1.0.1 through F-Droid (codepoet's, on the Kyocera)
+```
+
+The F-Droid feed carries 652 (2026-11-17: codepoet uploaded it, and all 65 files on the server
+match the local copy). Still to do: the GitHub release, the release notes.
+
+**Then Luna DE**, on the `luna-de` branch (Docs/luna-de.md there): Lunacy on the desktop for
+webOS developers, in one Electron window running the shell, sharing LunaCore with this Android
+build. Main stays bug fixes only, each cherry-picked onto luna-de, until that work is done and
+proven (codepoet).
+
+## Earlier on 2026-11-15: 1.0
+
+**1.0 is being made (codepoet, 2026-11-15).** 0.9.7 was well received and stable, so the
+feature freeze (2026-11-09, at 0.9.5) was lifted for a few changes, all done and checked on
+devices. The last change, App Catalog 6.3.2931 from another session, is in; 1.0 is done
+but for its round. No change to how apps launch (codepoet: "no changes to launching
+logic today"); whether a video file opened without an app id should go to Android's player is
+an open question for after 1.0 (it goes to `com.palm.app.videoplayer` through the TouchPad's
+handler table, as before). LunaKeyboard stays on its own track.
+
+**1.0** (build 635, from 596f0e6), everything since 0.9.7:
+
+- **Wi-Fi, Bluetooth and the ringer for webOS apps.** Apps like Night Moves can now turn
+  Wi-Fi and Bluetooth off and on, and set the ringer volume, on a schedule, using Android's own
+  switches. Only Palm-system (`com.palm.*`) apps can do this, as on a TouchPad, and the system
+  volume is now limited the same way (fd57d48, 222a819).
+- **Apps opened from Android always come up.** Launching an app as Lunacy starts, from a
+  pinned icon or another app, now opens its card every time; Clock used to come up empty
+  (970b21c).
+- **Exhibition stays lit as Android's screen saver.** On a dock or charger, Lunacy's screen
+  saver no longer lets the device go to sleep. It stays on until the device comes off the
+  charger, as a TouchPad did on its Touchstone (dad14ba).
+- **A new Video Player.** The built-in player is now webOS Community Edition's, as on a
+  TouchPad today, instead of Palm's phone-era one. Videos still play in Android's player unless
+  an app asks for the built-in one by name (9d29075, 8575ef4).
+- **WebDAV Client works.** It now lists, downloads and uploads, including for servers like
+  ownCloud and passwords with special characters. The fix is general, so other apps that read
+  XML replies or call `curl` the same way benefit too (18c28a8).
+- **App Catalog 6.3.** Downloads go to Preware's own folder, so handing a package to Preware
+  installs it without downloading it again; a failed install now explains that the problem is
+  with the package; text from the catalog server is shown safely (596f0e6).
+
+**The 1.0 round, prepared (not run).** In order:
+1. The bundled App Catalog is the newest (compare with the Museum's), the tree is clean, and
+   `gradle.properties` says 1.0.0.
+2. `./test.sh` (tier 1), then `./build.sh publish`: six APKs, the GPL source tar, one
+   SHA256SUMS; the build number is the commit count. Park `out/` before any ad-hoc build.
+3. Devices back on Wi-Fi adb: on 2026-11-15 the Fold3 (.175) and the Pixel Tablet (.153)
+   answered, and codepoet is readying the Nexus 7 (arm32, Android 5.1.1, Chromium 37: the old
+   device for this round); the HP 10 G2, Nexus 5, A7 Lite and Kyocera need waking, or a cable
+   and `adb tcpip 5555` after a reboot ([dev-workflow.md](dev-workflow.md)). The Boox is
+   codepoet's.
+4. The debug build on every test device (`adb install -r`, each keeps its variant; check
+   `pkgFlags` first), screens kept awake, then `Workbench/device-test.sh <device> <build>
+   Docs/test-results/<build>/<device>.txt` on each: 48 checks on the Fold3 (46 on 2026-11-15
+   before the XML and launch-at-start checks were added), fewer on a release.
+5. The PDK sweep: `Workbench/pdk-sweep.sh <device> scenarios Workbench/results/pdk-<build>-<device>
+   <wait>` on an arm32 device (the Nexus 7, or the HP 10 G2 at 30 s and Nexus 5 at 16 s) and
+   the Fold3 for arm64; summaries to
+   `Docs/test-results/<build>/pdk-<device>.txt`.
+6. The test plan's [Human] lines, today's included (section 5); section 13 on the release APK.
+7. Then the F-Droid feed (`Meta/fdroid/update-repo.sh`; codepoet uploads only `repo/` and
+   `archive/`, and every file is checked against the server).
 
 **F-Droid (codepoet, 2026-11-13): our own repository, not F-Droid's.** F-Droid's main
 repository can't take Lunacy (Palm's non-free frameworks, apps and libraries, and a build that
@@ -515,8 +881,10 @@ starting; some may have been settled since without a note. All of it comes after
 
 - **Chat:** longevity on the devices; webOS CE's startup hang (PmLogLib's semaphore; take CE's
   fix if it lands in the transport); the Add Buddy invitation message, which the transport drops.
-- **`com.palm.wifi` and `com.palm.audio/ringtone` (codepoet, 2026-11-14: "we should have built it
-  to begin with"):** webOS apps that switch Wi-Fi or the ringer volume get "Service does not
+- ~~**`com.palm.wifi` and `com.palm.audio/ringtone`**~~ done 2026-11-15 for 1.0 (architecture,
+  "Wi-Fi, Bluetooth and the volumes"), with `com.palm.btmonitor`'s radio (codepoet: "add
+  bluetooth"). Was (codepoet, 2026-11-14: "we should have built it
+  to begin with"): webOS apps that switch Wi-Fi or the ringer volume get "Service does not
   exist" today (Night Moves' night and morning schedules). The shell already switches Wi-Fi
   (`SystemControls.setWifi`, allowed at target 28): `setstate` and `getstatus` (with its
   subscription), measured on the TouchPad first; `com.palm.wan` stays an error, since Android
@@ -525,12 +893,17 @@ starting; some may have been settled since without a note. All of it comes after
 - **PDK intro movies:** done 2026-11-07, Android's player behind Palm's API ([pdk.md](pdk.md)
   §6j). Still to see: Oregon Trail, Asphalt 5 and Nova 2's movies, the end event's path on
   each, and a movie on the 32-bit devices.
-- **Launching an app as the shell starts (0.9.0 sweep):** an `--es launch` of Calendar, Clock
-  or Email in the intent that starts Lunacy can come up with no card (Calendar: "no card
-  opened"; the Nexus 5 showed the launcher), seemingly racing the same app's own start at
-  boot. A tap once the shell is up opens them (codepoet, HP 10 G2). Not compared with 0.8.4.
-- **Video Player:** `com.palm.filenotifyd`'s `state` (whether `/media/internal` is mounted and
-  scanned) isn't there. (`com.palm.audio`'s `media/lockVolumeKeys` is, since Music's port, and
+- ~~**Launching an app as the shell starts (0.9.0 sweep)**~~ done 2026-11-15 for 1.0 (fix-log
+  2026-11-15): a relaunch waits for the page to load, and a launch from outside waits for the
+  boot-time apps and the boot activities to start (1.5 to 3.3 s on the Fold3).
+- **The startup card at once for a launch as the shell starts (codepoet, 2026-11-15: a nice
+  post-1.0 optimization):** since the fix above, a launch from Android that comes as Lunacy
+  starts shows the launcher for 1.5 to 3.3 s (Fold3) before the app's card, while the boot's
+  own apps and activities start. Show the startup card at once and hold only the launch itself
+  behind it (`AppLifecycle.launchFromOutside`), keeping the order the fix needs: the boot's
+  relaunches first, the person's last.
+- ~~**Video Player:** `com.palm.filenotifyd`'s `state` (whether `/media/internal` is mounted and
+  scanned) isn't there~~ done 2026-11-15 for 1.0 (`MediaIndex.registerState`). (`com.palm.audio`'s `media/lockVolumeKeys` is, since Music's port, and
   while a video plays Android points the volume keys at media itself: measured 2026-11-07.)
 - **Email:** attachments; the Android 5 devices untried; PmLogLib's levels need PmLogDaemon's
   shared memory (only errors are logged unless a service is started with `files/pdk/args`).
@@ -554,6 +927,14 @@ starting; some may have been settled since without a note. All of it comes after
   `palm-install` of a 24 MB package was reset by the relay.
 - **SDK:** compare `palm-log` output for the Web app's plugin calls with the TouchPad's; Mojo
   samples don't open in a desktop browser (webos-sdk-redux FRAMEWORKS.md).
+- **SDK: `palm-log --system-log-level` (codepoet, 2026-11-15: after 1.0):** it calls
+  `palm://com.palm.logctld/setloglevel` with `{"level":"info","context":"LunaSysMgrJS"}`,
+  which the reference TouchPad accepts and Lunacy answers "Service does not exist:
+  com.palm.logctld" (found in the SDK tools test on the Pixel Tablet, 2026-11-15; everything
+  else in palm-install, palm-launch, palm-log, palm-run, novacom and novaterm worked). Measure
+  logctld on the TouchPad first (its replies, the levels and contexts it takes, a `getloglevel`
+  if it has one), then make the level govern what apps' `console`/`Mojo.Log`/`enyo` lines
+  reach `/var/log/messages`; Lunacy writes them at info today.
 - **Web app:** the download manager's history; the TouchPad's default bookmarks.
 - **Mojo:** the `WebView` widget (`BrowserAdapter`), so Quick Tip Calculator's first scene is
   an empty panel.

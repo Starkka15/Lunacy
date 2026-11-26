@@ -61,7 +61,9 @@ What this target means:
   talks to Lunacy's own service: `permissions/status`, `permissions/request` (storage puts up
   Android's dialog and answers when the user has, with whether Android would ask again;
   "Modify system settings" opens Android's own screen; the home screen asks for the home role
-  from Android 10, and opens the Home settings before that) and `firstUse/done`. A page that
+  from Android 10, and opens the Home settings before that; `notifications` opens Android's
+  Notification access, Lunacy's own entry there from Android 11, since Android grants it on
+  that screen alone) and `firstUse/done`. A page that
   waits on something granted on Android's own screen asks for the status again every couple
   of seconds while it waits. Only Lunacy's own
   apps may call the last two. After it has run, the shell asks for storage itself at startup
@@ -505,6 +507,9 @@ product; being "close enough" is not the goal.
   - `com.palm.preferences/systemProperties/Get` (`DMMODEL`, `PRODoID`, `boardType`,
     `deviceName`, `version`, the build fields);
   - `X-Palm-Carrier` on every request the shim sends (`c090-01`, the WiFi TouchPad's).
+  - The TouchPad it reports is one on webOS CE 3.2.0, the current release (codepoet,
+    2026-11-26, so app developers can target it): platformVersion 3.2.0, `hpwOS/3.2.0`,
+    `webOS CE 3.2.0` and "webOS TouchPad", measured on the reference TouchPad (600121).
   - **The device's identity is derived, not random, and can be carried over.** webOS Archive's
     services know a device by its `nduid` - the App Museum and the shared updater library both
     send it as `clientid` - and app licences were tied to it, so it has to be stable: Lunacy
@@ -715,8 +720,10 @@ it (webCal Sync's own instructions do), and it is where an account is removed:
 - The local profile account is greyed out and can't be opened, as on the reference TouchPad;
   so the profile's settings, and its "erase device", are out of reach on both.
 
-**Palm's Video Player** is in the APK on the same terms, and for a different reason: it is
-part of the platform rather than an app someone chooses. webOS apps play video by launching
+**The Video Player** is in the APK for a different reason: it is part of the platform
+rather than an app someone chooses. Since 2026-11-15 it is webOS CE's Enyo player under Palm's
+id, as the reference TouchPad runs it, in place of Palm's Mojo 2 one (its NOTICE says why and
+from where). webOS apps play video by launching
 `com.palm.app.videoplayer` with a target, and MeTube - among others - has no player of its
 own, so without it those apps get an honest error and no film. Its `appinfo.json` says
 `"visible": "false"`, which is how webOS kept it out of the launcher; Lunacy reads that too,
@@ -1323,7 +1330,8 @@ no `openDatabase` at all, and Lunacy provides it in JS instead:
   Lunacy through the host's adb server and lists it as `adb lunacy` (its
   [LUNACY.md](https://github.com/webOSArchive/webos-sdk-redux/blob/main/LUNACY.md)).
   `Novacom.kt` is novacomd's device side on the abstract socket
-  `org.webosarchive.lunacy.novacomd`: `get` and `put` of files in the webOS root, `run` of a
+  `org.webosarchive.lunacy.novacomd`, speaking LunaCore's `NovacomProtocol` (shared with Luna
+  DE since 2026-11-17): `get` and `put` of files in the webOS root, `run` of a
   command in it (busybox, path mapping and luna-send as a package script gets them, calling
   the bus as `novacomd` on the private bus, as root's luna-send did), and `open tty` for
   novaterm, through busybox's `script`. It serves only peers that are root or adb's shell
@@ -1605,6 +1613,23 @@ activity runs at a time and two that a user started.
   [sleep-and-wake.md](sleep-and-wake.md). Until 2026-10-08 schedules were Handler delays,
   which count only time awake. **Exact alarms (ratchet item):** apps targeting API 31 and
   later need `SCHEDULE_EXACT_ALARM` or `USE_EXACT_ALARM`; Lunacy targets 24 and 28.
+- **Wi-Fi, Bluetooth and the volumes, for apps that switch them on a schedule** (Night Moves, 2026-11-15).
+  `com.palm.wifi`'s `getstatus` (with its subscription) and `setstate` are Android's own Wi-Fi,
+  the same switch the system menu works; `com.palm.audio`'s ringtone class is Android's ring
+  stream, beside the system class (the system stream) and the media class (the music stream).
+  All three answer in the TouchPad's shapes, measured on it (`WifiService.kt`,
+  `AudioService.kt`). The wifi service and the system and ringtone classes are the private
+  bus's: an app outside `com.palm.*` gets "Service does not exist" and "Unknown method", as a
+  probe app got on the TouchPad. The rest of the wifi service (finding and joining networks,
+  the profiles) is Android's Wi-Fi screen's, and the bus says "Unknown method".
+  `com.palm.btmonitor`'s radio (`monitor/getradiostate`, `subscribenotifications`, `radioon`,
+  `radiooff`) is Android's Bluetooth adapter the same way (`BtMonitorService.kt`), private too;
+  its `visible` is luna-deltas C4.
+  `com.palm.wan` stays an error: Android lets no app switch mobile data. **Switching Wi-Fi
+  and Bluetooth (ratchet items):** `WifiManager.setWifiEnabled` works for apps targeting API 28
+  and below, `BluetoothAdapter.enable`/`disable` for apps targeting 32 and below (with
+  `BLUETOOTH_ADMIN`; 31 and later also need `BLUETOOTH_CONNECT` granted); past those an app may
+  only open Android's panel, which a schedule at night can't use.
 
 ## Email
 
@@ -1641,6 +1666,22 @@ the TouchPad's own mail services. What it uses, and where Lunacy answers:
 - **Sending.** The compose window saves the message to the outbox; mojomail-smtp's outbox watch
   fires, it sends (TLS, `AUTH LOGIN`) and moves the message to Sent, and mojomail-imap appends
   it on the server.
+- **From Android's Share.** With a mail account, Android lists "Email" in its share sheet and
+  for `mailto:` links (the manifest's `EmailShareAlias`, switched on and off with the accounts
+  by `EmailShare.kt`; a Lunacy without mail is in nobody's share sheet). Shared text becomes the
+  launch parameters Palm documented for apps (`summary`, `text` with `isHtml: false`,
+  `recipients`; `ShareToEmail` in LunaCore), a `mailto:` link goes as `target`, and the shell
+  opens Email with them as a pinned app is opened (`AppLifecycle.openDirect`): the compose card
+  comes up at once, and sending or closing it goes back to the Android app it came from.
+  Nothing is sent until the owner presses Send. Shared files of any kind, one or several
+  (`EXTRA_STREAM`), go as `attachments`: Android hands over an address only Lunacy's process
+  may read, and Email attaches by path, which the mail services read when they send, so each
+  file is copied into Lunacy's own `/media/internal/.lunacy-shared/` first, off the main
+  thread (hidden, so no index lists it; a week's copies are kept, for a message waiting in
+  the outbox). The sharing app chooses the address, so one that names Lunacy's own provider,
+  or a `file:` outside shared storage, is refused: nothing of Lunacy's own can be put into a
+  message this way (Lunacy's data is reachable by two paths on Android 14, so the check
+  names what is allowed, not what is Lunacy's). No size limit yet.
 - **Not yet:** POP; attachments haven't been tried. Exchange has its own section below.
 
 ## Exchange (EAS)
@@ -1875,8 +1916,8 @@ Mojo isn't packaged the way Enyo is, and that shapes what Lunacy has to do:
   origin - Mojo knew `file://` (a device) and `http://` (a desktop), and Lunacy is `https://`.
 - **Mojo 2 is a second framework beside it**, at `/usr/palm/frameworks/mojo2`, with its own
   loader, its own submission (205) and MojoLoader handing out libraries from
-  `/usr/palm/frameworks/<name>/version/<v>/`. Palm's Video Player is one, and apps hand video
-  to it. The card host serves the whole frameworks tree for it, and the same builtin
+  `/usr/palm/frameworks/<name>/version/<v>/`. Palm's Video Player was one, until webOS CE's
+  Enyo player took its id (2026-11-15). The card host serves the whole frameworks tree for it, and the same builtin
   injection puts Mojo 2's framework and libraries in front of such a page.
 - **Reading a file is not loading a page.** Mojo reads every widget template and every scene
   with `palmGetResource`, which on a device read the file off the disk. That call marks its

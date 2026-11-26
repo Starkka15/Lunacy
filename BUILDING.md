@@ -38,7 +38,8 @@ bytes each time:
 
 ```sh
 ./build.sh debug                 # the shell for both ABIs and the keyboard, debug-signed
-./build.sh debug --fetch         # the same, after running fetch-assets.sh
+./build.sh debug --fetch         # the same, after running fetch-assets.sh (it runs by itself when
+                                 # LunaRuntimes/ or the script is newer than local-assets/)
 ./build.sh debug --test-apps     # a development build, with the test apps
 ./build.sh release               # signed with codepoet's key: fresh assets, clean build, lint
 ./build.sh publish               # a significant release: release, debug and the GPL source
@@ -88,6 +89,13 @@ The APKs land in **`out/`** at the top of the repo, named after their module, AB
 copies under each module's `build/outputs/apk/`; `out/` is the one to reach for.) Build one
 alone with `./gradlew :AndroidLuna:assembleDebug` or `./gradlew :LunaKeyboard:assembleDebug`,
 and `./gradlew clean` empties `out/` along with the modules' build folders.
+
+### Without `Workbench/vendor`: Luna DE only
+
+A checkout that hasn't Lunacy's `Workbench/vendor` can still make Luna DE's assets, from a
+TouchPad running webOS CE 3.1.0 or 3.2.0: `AndroidLuna/get-assets-from-touchpad.sh`, then
+`AndroidLuna/fetch-assets.sh --desktop` ([DesktopLuna/README.md](DesktopLuna/README.md),
+"Packaging"). The Android build's native parts need the rest of `Workbench/vendor`.
 
 ### What `fetch-assets.sh` does
 

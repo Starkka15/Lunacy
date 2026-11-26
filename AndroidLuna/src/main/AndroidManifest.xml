@@ -73,9 +73,16 @@
     <!-- An .apk the user opens from the Web app's downloads goes to Android's installer
          (WebosLinks.androidPackage); from Android 8 the installer needs this to accept it. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- Android TV (experimental, branch android-tv): a TV has no touch screen, and Play and
+         the TV's installer refuse an app that asks for one. Neither is required, so the same
+         APK still installs on tablets and phones. -->
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+    <uses-feature android:name="android.software.leanback" android:required="false" />
     <application
         android:label="Lunacy x86"
+        android:name=".shell.LunacyApplication"
         android:icon="@mipmap/ic_launcher"
+        android:banner="@drawable/tv_banner"
         android:hardwareAccelerated="true"
         android:largeHeap="true"
         android:resizeableActivity="false"
@@ -111,6 +118,8 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+                <!-- Android TV's launcher lists only apps in this category, with the banner. -->
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
             <!-- The way back from a sign-in in the browser: the "Back to Lunacy" button on the
                  page Lunacy's loopback shows when the provider hands back (OAuth.RETURN_URI).
@@ -129,6 +138,31 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
+        <!-- Email in Android's Share, and for mailto: links: text or a link shared from
+             another app opens Email's compose card with it (shell/EmailShare.kt). An alias, so
+             that Android lists it as "Email" with Email's icon; off until there is a mail
+             account, so a Lunacy without mail is in nobody's share sheet. Shared files of
+             any kind, one or several, are copied in and attached. -->
+        <activity-alias android:name=".shell.EmailShareAlias"
+            android:targetActivity=".shell.ShellActivity"
+            android:exported="true"
+            android:enabled="false"
+            android:label="Email"
+            android:icon="@drawable/share_email">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="*/*" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SENDTO" />
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="mailto" />
+            </intent-filter>
+        </activity-alias>
         <!-- Android's screen saver, which Android 5 calls Daydream, showing webOS's
              Exhibition mode. The system is the only thing allowed to start it
              (BIND_DREAM_SERVICE); its label and the launcher icon are what Settings lists. -->

@@ -49,6 +49,18 @@ class PdkWindow(
 
     /** The device's screen is landscape (the TouchPad's 1024 x 768) or portrait (the Pre3's). */
     private val landscapeDevice = runtime.screenWidth >= runtime.screenHeight
+    /**
+     * On a Surface Duo the card's shape, not the device's, decides how a game is turned, and
+     * the screen isn't held for it (codepoet, 2026-11-26). Lunacy has one of the Duo's two
+     * screens, and each is the other shape from the display as a whole: held portrait, with
+     * the screens one above the other, Lunacy's is landscape, and holding the screen
+     * "landscape" for a TouchPad game turned the whole device and squeezed Lunacy into a
+     * portrait box on it, the game sideways in it. Following the card, a game fills a
+     * landscape screen the right way up, with a guide open on the other.
+     */
+    private val followsCard = isSurfaceDuo
+    /** The shape a game's screen is fitted to: the card's on a Duo, the device's elsewhere. */
+    private val landscapeScreen get() = if (followsCard && width > 0 && height > 0) width >= height else landscapeDevice
     /** Where a movie's path is looked up (libSDL_cinema): the webOS root, and the installed apps' folder. */
     private val runtimeWebosRoot: java.io.File? = runtime.webos?.root
     private val appsRoot: java.io.File = runtime.appsRoot
@@ -84,7 +96,7 @@ class PdkWindow(
         setBackgroundColor(Color.BLACK)
         @Suppress("DEPRECATION")
         addView(frameView, AbsoluteLayout.LayoutParams(AbsoluteLayout.LayoutParams.MATCH_PARENT, AbsoluteLayout.LayoutParams.MATCH_PARENT, 0, 0))
-        fixedOrientation = if (landscapeDevice) "right" else "up"
+        fixedOrientation = if (followsCard) null else if (landscapeDevice) "right" else "up"
         // A PDK app had the whole screen on webOS, no status bar (codepoet); the shell slides
         // the bar away while the card is maximized, as for PalmSystem.enableFullScreenMode.
         fullScreen = true
@@ -102,14 +114,30 @@ class PdkWindow(
      * drawing, for its banners (the PDK's PDL.h); it moves nothing, so it is only noted. The
      * Pre3 profile's portrait screen is assumed to turn the same way (no Pre3 to measure).
      */
+    /** The turn the device the app was told of gives its buffer: [turn] where the card is that device's shape. */
+    private fun deviceTurn(): Int {
+        val gw = host.width; val gh = host.height
+        if (gw <= 0 || gh <= 0) return turn
+        return if ((gw >= gh) == landscapeDevice) 0 else if (landscapeDevice) -90 else 90
+    }
+
+    /**
+     * The quarter turn a buffer of the other shape from its screen is given: counter-clockwise
+     * on a TouchPad, clockwise on a Pre3, each measured. A Duo's portrait card is a TouchPad
+     * held portrait, which no TouchPad screen ever showed, so the turn is a choice there:
+     * clockwise, the way that leaves a game drawn upright for a TouchPad held portrait upright
+     * (Where's My Water, 2026-11-26).
+     */
+    private fun quarter(): Int = if (!landscapeDevice || (followsCard && !landscapeScreen)) 90 else -90
+
     private fun orient() {
         val gw = host.width; val gh = host.height
         if (gw <= 0 || gh <= 0) return
         // The TouchPad turns an other-shape buffer counter-clockwise, the Pre3 clockwise:
         // its top edge lands on the screen's right (measured 2026-10-03 with an 800 x 480
         // buffer on a Pre3; the TouchPad's on 2026-10-02).
-        turn = if ((gw >= gh) == landscapeDevice) 0 else if (landscapeDevice) -90 else 90
-        val o = if (landscapeDevice) "right" else "up"
+        turn = if ((gw >= gh) == landscapeScreen) 0 else quarter()
+        val o = if (followsCard) null else if (landscapeDevice) "right" else "up"
         if (o != fixedOrientation) { fixedOrientation = o; shell.orientationRequested(this) }
         gl?.turn(turn)
         fitGl()
@@ -145,7 +173,8 @@ class PdkWindow(
 
     override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) {
         super.onSizeChanged(w, h, ow, oh)
-        fitGl()
+        // On a Duo the card turning the other shape turns the game with it.
+        if (followsCard && (w >= h) != (ow >= oh)) orient() else fitGl()
     }
 
     /** Starts the process. False if the runtime isn't in this build. */
@@ -269,7 +298,9 @@ class PdkWindow(
         val down = when (e.action) { KeyEvent.ACTION_DOWN -> true; KeyEvent.ACTION_UP -> false; else -> return false }
         val sym = when (e.keyCode) {
             KeyEvent.KEYCODE_DEL -> SDLK_BACKSPACE; KeyEvent.KEYCODE_FORWARD_DEL -> SDLK_DELETE
-            KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> SDLK_RETURN; KeyEvent.KEYCODE_TAB -> 9
+            // On a TV the remote's OK is Return too (RemoteKeys.tv); elsewhere a D-pad's centre stays unmapped.
+            KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> SDLK_RETURN;
+            KeyEvent.KEYCODE_DPAD_CENTER -> if (RemoteKeys.tv) SDLK_RETURN else -1; KeyEvent.KEYCODE_TAB -> 9
             KeyEvent.KEYCODE_ESCAPE -> PdkHost.SDLK_ESCAPE; KeyEvent.KEYCODE_SPACE -> 32
             KeyEvent.KEYCODE_DPAD_UP -> 273; KeyEvent.KEYCODE_DPAD_DOWN -> 274
             KeyEvent.KEYCODE_DPAD_RIGHT -> 275; KeyEvent.KEYCODE_DPAD_LEFT -> 276
@@ -360,7 +391,17 @@ class PdkWindow(
                 // Gravity in the card's frame is (-sx, -sy, -z). Sent as Android's axes were, every
                 // tilt game steered backwards, and sideways on the tablet profile.
                 val k = 32768f / android.hardware.SensorManager.GRAVITY_EARTH
-                val gx = -sx * k; val gy = -sy * k; val gz = -z * k
+                var gx = -sx * k; var gy = -sy * k; val gz = -z * k
+                // On a Duo the card shows the game as it is, where the device the game was told
+                // of (a Pre3, a TouchPad) turns a buffer of the other shape a quarter: the game
+                // is drawing for that device held turned, so tilt is told in that device's frame,
+                // or a game that turns itself by it turns twice (Atlantis, Worms, Where's My
+                // Water, 2026-11-26). Elsewhere the two turns are the same and nothing changes.
+                when (deviceTurn() - turn) {
+                    90, -270 -> { val c = gx; gx = gy; gy = -c }
+                    -90, 270 -> { val c = gx; gx = -gy; gy = c }
+                    180, -180 -> { gx = -gx; gy = -gy }
+                }
                 if (landscapeDevice) host.accel(gy.toInt(), gx.toInt(), gz.toInt())
                 else host.accel(gx.toInt(), (-gy).toInt(), gz.toInt())
             }
@@ -468,11 +509,11 @@ class PdkWindow(
             val vw = player.videoWidth; val vh = player.videoHeight
             val cw = box.width; val ch = box.height
             if (vw <= 0 || vh <= 0 || cw <= 0 || ch <= 0) return
-            val turned = (vw >= vh) != landscapeDevice
+            val turned = (vw >= vh) != (if (followsCard) cw >= ch else landscapeDevice)
             val (sw, sh) = if (turned) vh to vw else vw to vh
             val scale = minOf(cw.toFloat() / sw, ch.toFloat() / sh)
             val w = Math.round(vw * scale); val h = Math.round(vh * scale)
-            texture.rotation = if (!turned) 0f else if (landscapeDevice) -90f else 90f
+            texture.rotation = if (!turned) 0f else quarter().toFloat()
             val lp = texture.layoutParams as android.widget.FrameLayout.LayoutParams
             if (lp.width != w || lp.height != h) { lp.width = w; lp.height = h; texture.layoutParams = lp }
         }
@@ -544,3 +585,11 @@ class PdkWindow(
         }
     }
 }
+
+/**
+ * A Microsoft Surface Duo or Duo 2 (codepoet, 2026-11-26). Lunacy has one of its two screens,
+ * and each is the other shape from the display as a whole, so a PDK app there is the TouchPad's
+ * (ShellActivity's PDK runtime) and follows its card ([PdkWindow]).
+ */
+val isSurfaceDuo: Boolean get() = android.os.Build.MANUFACTURER.equals("Microsoft", ignoreCase = true) &&
+    android.os.Build.MODEL.startsWith("Surface Duo")
