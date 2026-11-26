@@ -94,7 +94,7 @@ class BackgroundService : Service() {
         val b = if (Build.VERSION.SDK_INT >= 26) {
             if (nm.getNotificationChannel(CHANNEL) == null) {
                 nm.createNotificationChannel(NotificationChannel(CHANNEL, "Running in the background", NotificationManager.IMPORTANCE_MIN).apply {
-                    description = "Shown while Lunacy keeps your mail up to date with its window closed"
+                    description = "Shown while WebDroid x86 keeps your mail up to date with its window closed"
                     setShowBadge(false)
                     setSound(null, null)
                 })
@@ -103,7 +103,7 @@ class BackgroundService : Service() {
         } else @Suppress("DEPRECATION") Notification.Builder(this).setPriority(Notification.PRIORITY_MIN)
         val open = PendingIntent.getActivity(this, 0, Intent(this, ShellActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        return b.setSmallIcon(R.drawable.ic_stat_lunacy).setContentTitle("Lunacy")
+        return b.setSmallIcon(R.drawable.ic_stat_lunacy).setContentTitle("WebDroid x86")
             .setContentText("Keeping your mail up to date")
             .setContentIntent(open).setShowWhen(false).setOngoing(true).build()
     }

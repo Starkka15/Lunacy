@@ -131,7 +131,7 @@ class LifecyclePlatform(
     override fun newNativeWindow(app: AppInfo): AppWindow? {
         val pdkRuntime = shell.pdkRuntime
         if (!pdkRuntime.available) {
-            shell.systemBanner(app.id, "${app.title} is a native app; it needs Lunacy's 32-bit build on a 32-bit ARM device")
+            shell.systemBanner(app.id, "${app.title} is a native app; it needs WebDroid x86's 32-bit build on a 32-bit ARM device")
             return null
         }
         return PdkWindow(activity, app.id, windowHost, app, pdkRuntime)

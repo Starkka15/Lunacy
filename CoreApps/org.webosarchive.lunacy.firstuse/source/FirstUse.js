@@ -26,7 +26,7 @@ enyo.kind({
 			{name: "welcome", kind: "VFlexBox", className: "page", align: "center", pack: "center", components: [
 				{content: $L("Welcome"), className: "title"},
 				{kind: "VFlexBox", className: "contentDefaults box", components: [
-					{content: $L("Lunacy runs webOS apps on this device, the way a TouchPad ran them."), className: "text"},
+					{content: $L("WebDroid x86 runs webOS apps on this device, the way a TouchPad ran them."), className: "text"},
 					{content: $L("A couple of things need Android's permission before the first app opens. Each is asked for once, here."), className: "text"}
 				]},
 				{kind: "HFlexBox", className: "buttons", pack: "center", components: [
@@ -37,7 +37,7 @@ enyo.kind({
 				{content: $L("Your Files"), className: "title"},
 				{kind: "VFlexBox", className: "contentDefaults box", components: [
 					{content: $L("On webOS, your photos, music, videos and documents lived in /media/internal, and every app could access them."), className: "text"},
-					{content: $L("Lunacy keeps that folder in this device's shared storage, an Android permission is required."), className: "text"},
+					{content: $L("WebDroid x86 keeps that folder in this device's shared storage, an Android permission is required."), className: "text"},
 					{name: "storageOk", className: "ok", showing: false},
 					{name: "storageMessage", className: "message", showing: false}
 				]},
@@ -66,7 +66,7 @@ enyo.kind({
 				{content: $L("Screen & Lock"), className: "title"},
 				{kind: "VFlexBox", className: "contentDefaults box", components: [
 					{content: $L("Screen & Lock sets the brightness and how long the screen stays on. On this device those are Android's settings."), className: "text"},
-					{content: $L("To use: turn on \"Allow modifying system settings\" for Lunacy there, then come back here."), className: "text"},
+					{content: $L("To use: turn on \"Allow modifying system settings\" for WebDroid x86 there, then come back here."), className: "text"},
 					{name: "settingsOk", className: "ok", showing: false},
 					{name: "settingsMessage", className: "message", showing: false}
 				]},
@@ -81,7 +81,7 @@ enyo.kind({
 				{content: $L("Running in the Background"), className: "title"},
 				{kind: "VFlexBox", className: "contentDefaults box", components: [
 					{content: $L("On webOS, Synergy services kept working with the screen off and other apps open."), className: "text"},
-					{content: $L("Lunacy needs background permissions or mail and messages can arrive late, reminders can be missed, and apps can be slow to open."), className: "text"},
+					{content: $L("WebDroid x86 needs background permissions or mail and messages can arrive late, reminders can be missed, and apps can be slow to open."), className: "text"},
 					{name: "backgroundOk", className: "ok", showing: false},
 					{name: "backgroundMessage", className: "message", showing: false}
 				]},
@@ -94,12 +94,12 @@ enyo.kind({
 				{content: $L("Home Screen"), className: "title"},
 				{kind: "VFlexBox", className: "contentDefaults box", components: [
 					{content: $L("On a TouchPad, webOS was the whole device: the card view was the home screen."), className: "text"},
-					{content: $L("Android can start Lunacy the same way, with Android's apps in Lunacy's launcher. You can change this later in Android's settings."), className: "text"},
+					{content: $L("Android can start WebDroid x86 the same way, with Android's apps in WebDroid x86's launcher. You can change this later in Android's settings."), className: "text"},
 					{name: "homeOk", className: "ok", showing: false},
 					{name: "homeMessage", className: "message", showing: false}
 				]},
 				{kind: "HFlexBox", className: "buttons", pack: "center", components: [
-					{kind: "Button", name: "homeSet", caption: $L("Set Lunacy as Home"), className: "enyo-button-affirmative", onclick: "setHome"},
+					{kind: "Button", name: "homeSet", caption: $L("Set WebDroid x86 as Home"), className: "enyo-button-affirmative", onclick: "setHome"},
 					{kind: "Button", name: "homeNext", caption: $L("Skip"), onclick: "next"}
 				]}
 			]},
@@ -109,8 +109,8 @@ enyo.kind({
 			{name: "notifications", kind: "VFlexBox", className: "page", align: "center", pack: "center", components: [
 				{content: $L("Notifications"), className: "title"},
 				{kind: "VFlexBox", className: "contentDefaults box", components: [
-					{content: $L("Lunacy can show your Android notifications like webOS did: as banners and dashboards."), className: "text"},
-					{content: $L("To use: turn on notification access for Lunacy in Android's settings. Notification data will not be used in any other way."), className: "text"},
+					{content: $L("WebDroid x86 can show your Android notifications like webOS did: as banners and dashboards."), className: "text"},
+					{content: $L("To use: turn on notification access for WebDroid x86 in Android's settings. Notification data will not be used in any other way."), className: "text"},
 					{name: "notificationsOk", className: "ok", showing: false},
 					{name: "notificationsMessage", className: "message", showing: false}
 				]},
@@ -122,9 +122,9 @@ enyo.kind({
 			{name: "done", kind: "VFlexBox", className: "page", align: "center", pack: "center", components: [
 				{content: $L("Setup Complete"), className: "title"},
 				{kind: "VFlexBox", className: "contentDefaults box", components: [
-					{content: $L("Lunacy is ready."), className: "text"},
-					{content: $L("The launcher has the apps that come with Lunacy; App Catalog, on its Downloads tab, has the rest."), className: "text"},
-					{content: $L("Anything not allowed here can be allowed later in Android's settings for Lunacy; Android apps' notifications, in Screen & Lock."), className: "text small"},
+					{content: $L("WebDroid x86 is ready."), className: "text"},
+					{content: $L("The launcher has the apps that come with WebDroid x86; App Catalog, on its Downloads tab, has the rest."), className: "text"},
+					{content: $L("Anything not allowed here can be allowed later in Android's settings for WebDroid x86; Android apps' notifications, in Screen & Lock."), className: "text small"},
 					{content: $L("You can add your Android contacts and calendars later in Accounts."), className: "text small"}
 				]},
 				{kind: "HFlexBox", className: "buttons", pack: "center", components: [
@@ -224,7 +224,7 @@ enyo.kind({
 		this.$.settingsNext.addRemoveClass("enyo-button-affirmative", !!w);
 		if (w) { this.$.settingsMessage.setShowing(false); }
 		var h = p.homeLauncher && p.homeLauncher.granted;
-		this.$.homeOk.setContent(h ? $L("Lunacy is the home screen.") : "");
+		this.$.homeOk.setContent(h ? $L("WebDroid x86 is the home screen.") : "");
 		this.$.homeOk.setShowing(!!h);
 		this.$.homeSet.setShowing(!h);
 		this.$.homeNext.setCaption(h ? $L("Next") : $L("Skip"));
@@ -322,7 +322,7 @@ enyo.kind({
 				if (inResponse.askAgain === false) {
 					this.storageViaSettings = true;
 					this.$.storageAllow.setCaption($L("Open Android Settings"));
-					this.$.storageMessage.setContent($L("Not allowed, and Android won't ask again. Apps won't see your files in /media/internal unless it is allowed under Permissions in Android's settings for Lunacy."));
+					this.$.storageMessage.setContent($L("Not allowed, and Android won't ask again. Apps won't see your files in /media/internal unless it is allowed under Permissions in Android's settings for WebDroid x86."));
 				} else {
 					this.$.storageMessage.setContent($L("Not allowed. Apps won't see your files in /media/internal until it is allowed."));
 				}
@@ -344,7 +344,7 @@ enyo.kind({
 		}
 		// Android 13 and later can grey the switch out for an app installed from a file.
 		if (inResponse.permission == "notifications" && inResponse.opened && inResponse.restrictable) {
-			this.$.notificationsMessage.setContent($L("If Android shows the switch grayed out, open Lunacy's App info in Android's settings, choose Allow restricted settings, then try again."));
+			this.$.notificationsMessage.setContent($L("If Android shows the switch grayed out, open WebDroid x86's App info in Android's settings, choose Allow restricted settings, then try again."));
 			this.$.notificationsMessage.setShowing(true);
 		}
 		this.$.status.call({});

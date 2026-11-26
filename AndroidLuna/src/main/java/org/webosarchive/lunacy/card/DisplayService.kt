@@ -41,7 +41,7 @@ class DisplayService(private val context: Context) {
         "undock" -> { onDockMode(false); Bus.ok() }
         "on" -> { if (!inDockMode()) wake(); Bus.ok() }
         "" -> Bus.error("state is required")
-        else -> Bus.error("Lunacy has no display state \"${p.optString("state")}\"")
+        else -> Bus.error("WebDroid x86 has no display state \"${p.optString("state")}\"")
     }
 
     /**
@@ -111,7 +111,7 @@ class DisplayService(private val context: Context) {
             else if (!write(Settings.System.SCREEN_BRIGHTNESS, rawFromPercent(percent), mayAsk)) problems += "maximumBrightness"
         }
         return if (problems.isEmpty()) Bus.ok()
-        else Bus.error("Android wouldn't let Lunacy set: ${problems.joinToString(", ")}")
+        else Bus.error("Android wouldn't let WebDroid x86 set: ${problems.joinToString(", ")}")
     }
 
     private fun timeout(): Int =

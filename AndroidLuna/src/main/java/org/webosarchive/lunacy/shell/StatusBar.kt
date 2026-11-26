@@ -38,7 +38,7 @@ class StatusBar(context: Context, private val luna: Luna) : View(context), Banne
     companion object {
         const val HEIGHT = 28  // TouchPad px; statusBar/status-bar-background.png is 28 high
         /** LunaCE's custom carrier string (sysUiCarrierString), shown when no app is maximized. */
-        const val CARRIER_TEXT = "Lunacy"
+        const val CARRIER_TEXT = "WebDroid x86"
         const val TITLE_CHANGE_MS = 300L   // statusBarTitleChangeDuration, linear
         const val ARROW_MS = 500L          // statusBarArrowSlideDuration, Easing.InOutQuad
         const val ITEM_SLIDE_MS = 1000L    // statusBarItemSlideDuration, Easing.InOutQuad

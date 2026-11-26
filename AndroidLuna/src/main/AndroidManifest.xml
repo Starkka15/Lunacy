@@ -79,7 +79,7 @@
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
     <uses-feature android:name="android.software.leanback" android:required="false" />
     <application
-        android:label="Lunacy x86"
+        android:label="WebDroid x86"
         android:name=".shell.LunacyApplication"
         android:icon="@mipmap/ic_launcher"
         android:banner="@drawable/tv_banner"
@@ -173,7 +173,7 @@
             android:grantUriPermissions="true" />
         <service android:name=".shell.ExhibitionDream"
             android:exported="true"
-            android:label="Lunacy Exhibition"
+            android:label="WebDroid x86 Exhibition"
             android:permission="android.permission.BIND_DREAM_SERVICE">
             <intent-filter>
                 <action android:name="android.service.dreams.DreamService" />
@@ -194,7 +194,7 @@
             android:foregroundServiceType="mediaPlayback" />
         <service android:name=".card.AndroidNotificationListener"
             android:exported="true"
-            android:label="Lunacy x86"
+            android:label="WebDroid x86"
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
             <intent-filter>
                 <action android:name="android.service.notification.NotificationListenerService" />

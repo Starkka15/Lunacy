@@ -240,7 +240,7 @@ class AudioService(
     }
 
     private fun refused(e: SecurityException) = JSONObject().put("returnValue", false).put("errorCode", -1)
-        .put("errorText", "Android wouldn't let Lunacy set the volume: ${e.message}").toString()
+        .put("errorText", "Android wouldn't let WebDroid x86 set the volume: ${e.message}").toString()
 
     private val system = VolumeClass("system", AudioManager.STREAM_SYSTEM, "system_default",
         isMuted = { muted }, setMutedTo = { muted = it; null })

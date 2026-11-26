@@ -178,7 +178,7 @@ AccountPreferences.LOOKBACK_FOREVER = 0;
 AccountPreferences.NO_SIGNATURE_BY_USER = '<div id="no_signature" style="overflow:hidden;"></div>';
 // [Lunacy] Lunacy's signature, where Palm's said "-- Sent from my HP TouchPad" (codepoet,
 // luna-deltas.md A14). Palm's, as Email shipped it in each language, is still recognised.
-AccountPreferences.DEFAULT_SIG = $L("-- Sent from Lunacy");
+AccountPreferences.DEFAULT_SIG = $L("-- Sent from WebDroid x86");
 AccountPreferences.PALM_SIGS = ["-- Sent from my HP TouchPad", "-- Gesendet von meinem HP TouchPad",
 	"-- Enviado desde mi HP TouchPad", "-- Envoyé depuis mon HP TouchPad", "-- Inviato da HP TouchPad"];
 

@@ -17,7 +17,7 @@ enyo.kind({
 				// [Lunacy] Exhibition as Android's screen saver (shell/ExhibitionDream), chosen in
 				// Android's own settings: codepoet, 2026-11-07. Styled as the TouchPad's buttons here.
 				{kind: "Button", className: "accounts-btn", style: "margin-top: 16px;", caption: $L("Android Screen Saver Settings"), onclick: "openScreenSaver"},
-				{name: "screenSaverText", content: $L("Choose Lunacy Exhibition as Android's screen saver to show Exhibition while the device charges or sits in its dock."), className: "accounts-body-text"},
+				{name: "screenSaverText", content: $L("Choose WebDroid x86 Exhibition as Android's screen saver to show Exhibition while the device charges or sits in its dock."), className: "accounts-body-text"},
      	     ]}
      	]},
 		{kind:"Toolbar", className:"enyo-toolbar-light", components:[

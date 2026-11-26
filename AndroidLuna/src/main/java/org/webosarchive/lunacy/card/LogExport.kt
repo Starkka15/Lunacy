@@ -37,17 +37,17 @@ class LogExport(private val context: Context, private val webosRoot: File) {
     /** Writes the log; off the main thread. [report] is system/getEnvironment's answer, [permissions] permissions/status's. */
     fun save(report: String, permissions: String): String {
         val name = "lunacy-log-" + SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date()) + ".txt"
-        val dir = folder() ?: return Bus.error("Neither Android's Download folder nor Lunacy's own could be written")
+        val dir = folder() ?: return Bus.error("Neither Android's Download folder nor WebDroid x86's own could be written")
         val file = File(dir, name)
         return try {
             file.bufferedWriter().use { w ->
-                w.write("Lunacy log, ${SimpleDateFormat("yyyy-MM-dd HH:mm:ss Z", Locale.US).format(Date())}\n\n")
+                w.write("WebDroid x86 log, ${SimpleDateFormat("yyyy-MM-dd HH:mm:ss Z", Locale.US).format(Date())}\n\n")
                 section(w, "Environment") { w.write(environment(report)) }
                 section(w, "Android permissions") { w.write(JSONObject(permissions).apply { remove("returnValue") }.toString(2)) }
                 // Written now: the index logs only when its result changes, and that line may
                 // have left Android's log by the time a log is saved.
                 section(w, "Media folders") { w.write(AndroidFolders.diagnose(context)) }
-                section(w, "Android log (Lunacy's own lines)") { logcat(w) }
+                section(w, "Android log (WebDroid x86's own lines)") { logcat(w) }
                 section(w, "webOS log (/var/log/messages)") {
                     for (f in listOf(File(webosRoot, "var/log/messages.0"), File(webosRoot, "var/log/messages")))
                         if (f.isFile) f.bufferedReader().use { it.copyTo(w) }

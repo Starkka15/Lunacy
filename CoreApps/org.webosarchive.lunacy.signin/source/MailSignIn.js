@@ -105,12 +105,12 @@ enyo.kind({
 		var name = this.provider ? this.provider.title : this.$.header.getContent();
 		if (!this.provider || (!this.provider.onDevice && !this.provider.broker)) {
 			this.$.title.setContent($L("Not available yet"));
-			this.$.text.setContent(new enyo.g11n.Template($L("Signing in to #{name} isn't set up in this version of Lunacy.")).evaluate({name: name}));
+			this.$.text.setContent(new enyo.g11n.Template($L("Signing in to #{name} isn't set up in this version of WebDroid x86.")).evaluate({name: name}));
 			return;
 		}
 		if (this.modifying) {
 			this.$.title.setContent(this.modifying.username || name);
-			this.$.text.setContent(new enyo.g11n.Template($L("If Email can't reach this account any more, sign in to #{name} again. Your password goes to #{name} only, never to Lunacy.")).evaluate({name: name}));
+			this.$.text.setContent(new enyo.g11n.Template($L("If Email can't reach this account any more, sign in to #{name} again. Your password goes to #{name} only, never to WebDroid x86.")).evaluate({name: name}));
 			this.$.hereButton.setCaption($L("Sign In Again"));
 		} else {
 			this.$.title.setContent(new enyo.g11n.Template($L("Sign in to #{name}")).evaluate({name: name}));
@@ -122,8 +122,8 @@ enyo.kind({
 				}
 			}
 			this.$.text.setContent(new enyo.g11n.Template(more
-				? $L("#{name} asks you to sign in on its own page. Your password goes to #{name} only, never to Lunacy; Lunacy is given permission to keep your mail, contacts and calendar.")
-				: $L("#{name} asks you to sign in on its own page. Your password goes to #{name} only, never to Lunacy; Email is given permission to read and send your mail.")).evaluate({name: name}));
+				? $L("#{name} asks you to sign in on its own page. Your password goes to #{name} only, never to WebDroid x86; WebDroid x86 is given permission to keep your mail, contacts and calendar.")
+				: $L("#{name} asks you to sign in on its own page. Your password goes to #{name} only, never to WebDroid x86; Email is given permission to read and send your mail.")).evaluate({name: name}));
 		}
 		this.$.hereButton.setShowing(Boolean(this.provider.onDevice));
 		this.$.brokerButton.setShowing(Boolean(this.provider.broker));
@@ -207,9 +207,9 @@ enyo.kind({
 		var code = r && r.aadsts, error = r && r.providerError, name = (this.provider && this.provider.title) || "";
 		var t;
 		if (code === 65001 || code === 90094 || code === 90095 || error === "consent_required") {
-			t = $L("Your organization's administrator has to approve the app \"webOS Email\" before Lunacy can reach this account. Ask them to approve it, then sign in again.");
+			t = $L("Your organization's administrator has to approve the app \"webOS Email\" before WebDroid x86 can reach this account. Ask them to approve it, then sign in again.");
 		} else if (code === 65004 || error === "access_denied") {
-			t = new enyo.g11n.Template($L("#{name} didn't give Lunacy permission to reach this account. Sign in again and accept; if the account belongs to work or school and #{name} asks for an administrator's approval, your organization's administrator has to approve the app \"webOS Email\" first.")).evaluate({name: name});
+			t = new enyo.g11n.Template($L("#{name} didn't give WebDroid x86 permission to reach this account. Sign in again and accept; if the account belongs to work or school and #{name} asks for an administrator's approval, your organization's administrator has to approve the app \"webOS Email\" first.")).evaluate({name: name});
 		} else if (code === 50105) {
 			t = $L("Your organization hasn't given you access to the app \"webOS Email\". Ask its administrator to allow it, then sign in again.");
 		} else if (code === 53003) {

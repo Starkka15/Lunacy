@@ -83,7 +83,7 @@ class LunacyService(
      * they asked to do.
      */
     private fun Bus.own(method: String, what: String, h: Bus.CallHandler) = register(SERVICE, method, Bus.CallHandler { c ->
-        if (ownApp(c.appId)) h.handle(c) else c.reply(Bus.error("Only Lunacy's own apps can $what (asked by ${c.appId})", -1))
+        if (ownApp(c.appId)) h.handle(c) else c.reply(Bus.error("Only WebDroid x86's own apps can $what (asked by ${c.appId})", -1))
     })
 
     // ---- Android's notifications, for the Android Notifications app ----
@@ -272,7 +272,7 @@ class LunacyService(
     private fun requestPermission(caller: String, p: JSONObject, reply: (String) -> Unit) {
         val which = p.optString("permission")
         if (!ownApp(caller) && !((which == "contacts" || which == "calendar") && hostsAccountPages(caller))) {
-            reply(Bus.error("Only Lunacy's own apps can ask for Android's permissions (asked by $caller)", -1)); return
+            reply(Bus.error("Only WebDroid x86's own apps can ask for Android's permissions (asked by $caller)", -1)); return
         }
         when (which) {
             "storage", "location", "contacts", "calendar" -> {
@@ -290,7 +290,7 @@ class LunacyService(
                         Bus.ok(mapOf("permission" to which, "granted" to false, "opened" to true))
                     } catch (e: Exception) {
                         Log.w(AppServer.TAG, "permissions: can't open Lunacy's app settings", e)
-                        Bus.error("Couldn't open Android's settings for Lunacy: ${e.message}")
+                        Bus.error("Couldn't open Android's settings for WebDroid x86: ${e.message}")
                     })
                     return
                 }

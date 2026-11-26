@@ -46,7 +46,7 @@ enyo.kind({
 						{kind: "InfoRow", name: "deviceId", label: $L("Device ID"), small: true, tapHighlight: true, onclick: "editDeviceId"}
 					]},
 					{name: "deviceIdNote", className: "note"},
-					{kind: "RowGroup", caption: $L("Lunacy"), components: [
+					{kind: "RowGroup", caption: $L("WebDroid x86"), components: [
 						{kind: "InfoRow", name: "version", label: $L("Version")},
 						{kind: "InfoRow", name: "variant", label: $L("Variant")},
 						{kind: "InfoRow", name: "apk", label: $L("Update With"), small: true},
@@ -98,7 +98,7 @@ enyo.kind({
 		// it would be the same for every app's dialogs, not just this one.
 		{kind: "Dialog", name: "idDialog", lazy: false, components: [
 			{content: $L("webOS Device ID"), className: "dialog-title"},
-			{className: "note", content: $L("webOS Archive's services and some apps know a device by this id, and old licences were tied to it. Set it to a TouchPad's own id to carry that device's history into Lunacy.")},
+			{className: "note", content: $L("webOS Archive's services and some apps know a device by this id, and old licences were tied to it. Set it to a TouchPad's own id to carry that device's history into WebDroid x86.")},
 			{kind: "Input", name: "idInput", className: "id-input", spellcheck: false, autocapitalize: "lowercase", hint: $L("40 hexadecimal digits")},
 			{name: "idError", className: "id-error", showing: false},
 			{className: "note", content: $L("Apps that are open keep the old id until they are closed and started again.")},
@@ -133,7 +133,7 @@ enyo.kind({
 			]},
 			{name: "logSaved", showing: false, components: [
 				{name: "logWhere", className: "note"},
-				{className: "note", content: $L("It holds what Lunacy, its apps and services did and the errors they met. Passwords, contacts and calendar entries are left out, but an email address or a message's subject can be in it: read it before you send it.")}
+				{className: "note", content: $L("It holds what WebDroid x86, its apps and services did and the errors they met. Passwords, contacts and calendar entries are left out, but an email address or a message's subject can be in it: read it before you send it.")}
 			]},
 			{layoutKind: "HFlexLayout", pack: "center", components: [
 				{kind: "Button", name: "logDone", caption: $L("Done"), onclick: "closeLog"},
@@ -173,7 +173,7 @@ enyo.kind({
 	},
 	gotEnvironment: function(inSender, r) {
 		if (!r || !r.returnValue) {
-			this.showError(r && r.errorText || $L("Lunacy's own service didn't answer."));
+			this.showError(r && r.errorText || $L("WebDroid x86's own service didn't answer."));
 			return;
 		}
 		var d = r.device || {}, a = r.android || {}, w = r.webview || {}, l = r.lunacy || {}, s = r.display || {};
@@ -200,7 +200,7 @@ enyo.kind({
 		this.carriedOver = w.nduidSource === "user";
 		this.$.deviceIdNote.setContent(this.carriedOver
 			? $L("This device id was carried over by you. Tap it to change it.")
-			: $L("This device id comes from this tablet's own hardware, so it stays the same if Lunacy is reinstalled. Tap it to use a TouchPad's id instead."));
+			: $L("This device id comes from this tablet's own hardware, so it stays the same if WebDroid x86 is reinstalled. Tap it to use a TouchPad's id instead."));
 		this.$.enyo.setValue(l.enyo);
 		this.$.node.setValue(l.node || $L("not available"));
 		this.$.apps.setValue(String(l.apps));
@@ -224,7 +224,7 @@ enyo.kind({
 			: $L("The TouchPad's layout, and apps are told they are on a TouchPad.")) + " " + $L("Change it in Screen & Lock."));
 		this.$.appWidth.setValue(y.appLayoutWidth === undefined ? "" : (y.appLayoutWidth === 0 ? $L("the card's own") : y.appLayoutWidth + " px"));
 		this.software(r.software || []);
-		this.$.aboutVersion.setContent(l.version ? $L("Lunacy") + " " + l.version + " (" + $L("build") + " " + l.build + ")" : "");
+		this.$.aboutVersion.setContent(l.version ? $L("WebDroid x86") + " " + l.version + " (" + $L("build") + " " + l.build + ")" : "");
 		// A refresh (a rotation raises one) leaves About open if it is.
 		if (!this.aboutShown) this.$.pane.selectViewByName("info");
 	},
@@ -364,7 +364,7 @@ enyo.kind({
 		this.logPath = r.path;
 		this.$.logWhere.setContent(r.android
 			? $L("Saved in Android's Download folder as ") + r.name + "."
-			: $L("Saved in Lunacy's Downloads as ") + r.name + ".");
+			: $L("Saved in WebDroid x86's Downloads as ") + r.name + ".");
 		this.$.logSaved.setShowing(true);
 		this.$.logShare.setShowing(true);
 	},

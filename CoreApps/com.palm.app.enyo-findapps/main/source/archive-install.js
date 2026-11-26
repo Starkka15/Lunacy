@@ -456,7 +456,7 @@
     findApps.Utilities._dialogErrors.LUNACY_INSTALL_FAILED = {
         dialog: true,
         title: $L("Couldn't Install"),
-        message: $L("Unable to install this application; it may not be compatible with Lunacy."),
+        message: $L("Unable to install this application; it may not be compatible with WebDroid x86."),
         choices: [{label: $L("OK"), value: "cancel", type: "dismiss"}]
     };
 

@@ -36,7 +36,7 @@ class HomeScreenPins(private val context: Context) {
 
     /** Asks the home app to pin [app]. Null when asked, else what went wrong. */
     fun pin(app: AppInfo, icon: Bitmap?): String? {
-        if (lunacyIsHome()) return "Lunacy is the home screen"
+        if (lunacyIsHome()) return "WebDroid x86 is the home screen"
         val intent = openIntent(context, app.id)
         if (Build.VERSION.SDK_INT >= 26) return Requests.pin(context, app, icon, intent)
         @Suppress("DEPRECATION")

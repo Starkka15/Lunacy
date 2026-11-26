@@ -53,7 +53,7 @@ enyo.kind({
 		var p = this.params || {};
 		this.calendarItems = [];
 		this.$.title.setContent($L("See Android's contacts and calendars here"));
-		this.$.text.setContent($L("Shows what this device keeps in Android, from all of its accounts, in Contacts and Calendar. It is a copy for reading: nothing in Lunacy changes it, and nothing is sent anywhere. Removing this account removes the copy."));
+		this.$.text.setContent($L("Shows what this device keeps in Android, from all of its accounts, in Contacts and Calendar. It is a copy for reading: nothing in WebDroid x86 changes it, and nothing is sent anywhere. Removing this account removes the copy."));
 		if (p.mode === "modify") {
 			this.$.goButton.hide();
 			this.$.cancelButton.setCaption($L("Done"));
@@ -128,8 +128,8 @@ enyo.kind({
 		// Once Android won't ask again, only its own screen for Lunacy can give the permission.
 		this.useSettings = Boolean(this.refused);
 		this.$.problem.setContent(this.useSettings ?
-			$L("Android won't ask again. Turn on Contacts or Calendar in Lunacy's permissions, then come back and try once more.") :
-			$L("Lunacy needs permission to read Android's contacts or calendars to show them here."));
+			$L("Android won't ask again. Turn on Contacts or Calendar in WebDroid x86's permissions, then come back and try once more.") :
+			$L("WebDroid x86 needs permission to read Android's contacts or calendars to show them here."));
 		this.$.problem.show();
 		if (this.opened) {
 			this.$.goButton.setCaption($L("Try Again"));

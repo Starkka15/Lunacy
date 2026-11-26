@@ -247,7 +247,7 @@ class LunaSendServer(private val bus: Bus, private val socket: File) {
             val m = JSONObject(line)
             val caller = tokens[m.optString("token")]
             if (caller == null) {
-                replies.offer(Bus.error("luna-send: not a caller Lunacy knows")); return close()
+                replies.offer(Bus.error("luna-send: not a caller WebDroid x86 knows")); return close()
             }
             val url = m.optString("url")
             val payload = m.optString("payload")

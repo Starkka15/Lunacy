@@ -1400,7 +1400,7 @@ class ShellActivity : Activity(), WindowHost {
         bus.register("com.palm.browserServer", "clearCookies") { _, _, reply ->
             // webOS's browser kept its own cookies; Android's WebView has one jar for the whole
             // of Lunacy, so clearing the browser's would sign every app out as well.
-            reply(Bus.error("Lunacy's browser shares its cookies with every app, so they can't be cleared on their own"))
+            reply(Bus.error("WebDroid x86's browser shares its cookies with every app, so they can't be cleared on their own"))
         }
     }
 

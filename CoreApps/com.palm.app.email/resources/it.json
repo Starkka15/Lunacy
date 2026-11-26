@@ -1,6 +1,6 @@
 {
 	"#{name} <#{addr}> wrote: ": "#{name} <#{addr}> ha scritto: ",
-	"-- Sent from Lunacy": "-- Inviato da Lunacy",
+	"-- Sent from WebDroid x86": "-- Inviato da WebDroid x86",
 	"0#Select Items...|1#1 item selected...|1>##{num} items selected...": "0#Seleziona elementi...|1#1 elemento selezionato...|1>##{num} elementi selezionati...",
 	"1 Hour": "1 ora",
 	"1 day": "1 giorno",

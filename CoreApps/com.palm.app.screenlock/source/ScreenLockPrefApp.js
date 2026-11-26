@@ -55,7 +55,7 @@ enyo.kind({
 	        			]}
 	        		]}
 	        	]},
-	        	{name:"layoutText", showing:false, content: $L("Lunacy will restart to apply."), className:"accounts-gestures-text"},
+	        	{name:"layoutText", showing:false, content: $L("WebDroid x86 will restart to apply."), className:"accounts-gestures-text"},
 	        	// [Lunacy] Apps' icons in the notifications in colour, as on webOS phones, or grey,
 	        	// as on the TouchPad: the owner's choice, on every layout (codepoet, 2026-10-16).
 	        	{kind: "RowGroup", name:"notificationsGroup", showing:false, caption:$L("Notifications"), components: [
@@ -71,7 +71,7 @@ enyo.kind({
 	        		]}
 	        	]},
 	        	{name:"notificationIconsText", showing:false, content: $L("Apps' icons in notifications show in color, as on webOS phones, or gray, as on the TouchPad."), className:"accounts-gestures-text"},
-	        	{name:"androidNotificationsText", showing:false, content: $L("Android apps' notifications show here once you allow Lunacy on Android's Notification access screen. Lunacy only shows them: it keeps none and sends none anywhere."), className:"accounts-gestures-text"},
+	        	{name:"androidNotificationsText", showing:false, content: $L("Android apps' notifications show here once you allow WebDroid x86 on Android's Notification access screen. WebDroid x86 only shows them: it keeps none and sends none anywhere."), className:"accounts-gestures-text"},
 	        	{kind: "RowGroup", caption:$L("Wallpaper"),
 	        		components: [
 	        		             {kind: "Item", tapHighlight: true, layoutKind: "HFlexLayout", onclick:"launchFilePicker", components: [{content: $L("Change Wallpaper")}]},
@@ -272,7 +272,7 @@ enyo.kind({
 		var name = {phone: $L("phone"), tablet: $L("tablet")};
 		this.$.layoutSelector.setValue(y.setting || "auto");
 		this.$.layoutText.setContent($L("This device was detected as a") + " " + (name[y.detected] || y.detected) + ", " +
-			$L("if things don't look right, change this setting to force a mode. Lunacy will restart to apply."));
+			$L("if things don't look right, change this setting to force a mode. WebDroid x86 will restart to apply."));
 	},
 	handleLayoutChange: function(inSender, inValue) {
 		this.$.setLayout.call({layout: inValue});

@@ -146,7 +146,7 @@ class OAuth(
      */
     private fun Bus.own(method: String, h: Bus.CallHandler) = register(SERVICE, method, Bus.CallHandler { c ->
         if (ownApp(c.appId) || (c.appId in PAGE_HOSTS && bundled(c.appId))) h.handle(c)
-        else c.reply(Bus.error("Only Lunacy's own apps can sign accounts in (asked by ${c.appId})", -1))
+        else c.reply(Bus.error("Only WebDroid x86's own apps can sign accounts in (asked by ${c.appId})", -1))
     })
 
     private fun listProviders(): String {
@@ -262,11 +262,11 @@ class OAuth(
             // Android lets Lunacy come back over the browser only sometimes (not from behind
             // on Android 10 and later, outside a Custom Tab): the page's button always can, a
             // tap being the person's own (the shell's BROWSABLE filter for RETURN_URI).
-            val page = "<!DOCTYPE html><html><head><meta name=viewport content=\"width=device-width\"><title>Lunacy</title></head>" +
+            val page = "<!DOCTYPE html><html><head><meta name=viewport content=\"width=device-width\"><title>WebDroid x86</title></head>" +
                 "<body style=\"font-family:sans-serif;margin:2em\"><h2>" + (if (ok) "Signed in" else "Not signed in") +
-                "</h2><p>You can close this page and go back to Lunacy.</p>" +
+                "</h2><p>You can close this page and go back to WebDroid x86.</p>" +
                 "<p><a href=\"$RETURN_URI\" style=\"display:inline-block;padding:.7em 1.4em;border-radius:.4em;" +
-                "background:#3a3a3a;color:#fff;text-decoration:none\">Back to Lunacy</a></p></body></html>"
+                "background:#3a3a3a;color:#fff;text-decoration:none\">Back to WebDroid x86</a></p></body></html>"
             runCatching {
                 s.getOutputStream().write(("HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nConnection: close\r\n" +
                     "Content-Length: ${page.toByteArray().size}\r\n\r\n$page").toByteArray())
