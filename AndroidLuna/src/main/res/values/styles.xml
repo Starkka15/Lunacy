@@ -13,4 +13,12 @@
     <style name="Theme.Lunacy.Splash" parent="Theme.Lunacy">
         <item name="android:windowBackground">@drawable/splash</item>
     </style>
+
+    <!-- The lock screen (LockActivity): not full screen, so Lunacy's status bar stays over it as
+         LockWindow's did; black until it draws, and no window animation in or out. -->
+    <style name="Theme.Lunacy.Lock" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@android:color/black</item>
+        <item name="android:windowAnimationStyle">@null</item>
+        <item name="android:windowDisablePreview">true</item>
+    </style>
 </resources>

@@ -435,6 +435,7 @@ class ShellActivity : Activity(), WindowHost {
         Bus.strict = devBuild
         FormFactor.shown = FormFactor.decide(this)
         chrome = ShellChrome(this, chromeShell, bus, cardHost, lifecycle, exhibitions, notificationHost, shellHandler)
+        LockScreen.host = lockScreenHost
         val installed = java.io.File(filesDir, "cryptofs/apps")
         // The webOS root filesystem services and package scripts see as /. Its ROM is laid down
         // (again after an update) off the main thread, below; a service's first call and a
@@ -532,6 +533,7 @@ class ShellActivity : Activity(), WindowHost {
 
     override fun onDestroy() {
         if (handedOff) { super.onDestroy(); return }
+        if (LockScreen.host === lockScreenHost) LockScreen.host = null
         if (::chrome.isInitialized) chrome.stop()
         if (live?.get() === this) live = null
         (getSystemService(DISPLAY_SERVICE) as android.hardware.display.DisplayManager)
@@ -583,6 +585,8 @@ class ShellActivity : Activity(), WindowHost {
                     displayService.screenChanged()
                     // The owner is looking: the light has done its job.
                     if (intent.action == android.content.Intent.ACTION_SCREEN_ON) notificationHost.clearLight()
+                    // webOS's lock screen goes up as the screen goes off, ready for it coming on (the ROM only).
+                    if (intent.action == android.content.Intent.ACTION_SCREEN_OFF) LockScreen.show(this@ShellActivity)
                 }
             }
         }
@@ -704,6 +708,13 @@ class ShellActivity : Activity(), WindowHost {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: android.content.Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode == CONFIRM_LOCK) { val back = confirmReturn; confirmReturn = null; back?.invoke(resultCode == RESULT_OK) }
+    }
+
+    /** What webOS's lock screen (LockActivity) draws from the shell. */
+    private val lockScreenHost = object : LockScreen.Host {
+        override val luna get() = this@ShellActivity.luna
+        override fun wallpaper() = if (::chrome.isInitialized) chrome.wallpaperShown() else null
+        override fun dashboards() = notifications.dashboards
     }
 
     /** Android's side of webOS's device lock (SecurityPolicy): Android's own lock screen is the lock. */

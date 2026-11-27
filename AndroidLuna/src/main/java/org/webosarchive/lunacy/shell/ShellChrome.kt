@@ -659,6 +659,10 @@ class ShellChrome(
         }
     }
 
+    /** The wallpaper as [showWallpaper] drew it, and whether it fills the screen: the lock screen's (LockActivity). */
+    fun wallpaperShown(): Pair<android.graphics.Bitmap, Boolean>? =
+        (wallpaperView.drawable as? android.graphics.drawable.BitmapDrawable)?.bitmap?.let { it to (wallpaperView.scaleType == ImageView.ScaleType.CENTER_CROP) }
+
     /** Reads the wallpaper [showWallpaper] shows: the owner's pick, else the one Lunacy ships. */
     fun wallpaperSource(): () -> java.io.InputStream {
         val systemService = host.systemService

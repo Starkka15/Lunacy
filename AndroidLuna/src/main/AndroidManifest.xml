@@ -138,6 +138,15 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
+        <!-- webOS's lock screen, over Android's keyguard, in the ROM only (shell/LockActivity.kt).
+             A task of its own, never in Recents, so unlocking leaves whatever was in front. -->
+        <activity android:name=".shell.LockActivity" android:exported="false"
+            android:theme="@style/Theme.Lunacy.Lock"
+            android:launchMode="singleInstance"
+            android:taskAffinity="org.webosarchive.lunacy.lock"
+            android:excludeFromRecents="true"
+            android:noHistory="false"
+            android:configChanges="orientation|screenSize|smallestScreenSize|keyboardHidden|keyboard|screenLayout|fontScale|density|uiMode" />
         <!-- Email in Android's Share, and for mailto: links: text or a link shared from
              another app opens Email's compose card with it (shell/EmailShare.kt). An alias, so
              that Android lists it as "Email" with Email's icon; off until there is a mail
