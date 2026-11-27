@@ -520,7 +520,26 @@ class PdkHost(
             runCatching { server?.close() }
             runCatching { track?.release() }
             fbFile.delete()
+            process?.let { endForcibly(it) }
         }.start()
+    }
+
+    /**
+     * SIGKILL for a process still running after destroy's SIGTERM. Under qemu the signal goes to
+     * the guest, and games there ignore it (RoboCop, Need for Speed): a thrown-away card left the
+     * game running unseen, with its sound and CPU, until Lunacy itself ended (2026-11-27).
+     */
+    private fun endForcibly(p: Process) {
+        val deadline = System.currentTimeMillis() + 1500
+        while (System.currentTimeMillis() < deadline) {
+            if (runCatching { p.exitValue() }.isSuccess) return
+            try { Thread.sleep(100) } catch (e: Exception) { return }
+        }
+        // By pid: Android's destroyForcibly sends SIGTERM again, as destroy does (tried on Android 15).
+        val pid = runCatching { p.javaClass.getDeclaredField("pid").apply { isAccessible = true }.getInt(p) }.getOrNull()
+        Log.i(AppServer.TAG, "pdk [$appId]: didn't quit, killing pid $pid")
+        if (pid != null) android.os.Process.sendSignal(pid, 9)
+        else if (android.os.Build.VERSION.SDK_INT >= 26) runCatching { p.destroyForcibly() }
     }
 
     companion object {
