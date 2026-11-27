@@ -43,6 +43,17 @@ import java.net.Inet4Address
  *   "AlreadyDisabled"); another string, errorCode 9 "BadArgument"; no state, or one that isn't
  *   a string, errorCode 11 "BadJsonString".
  *
+ * The rest, for the join popup ($enyo-lib/wifi, which webOS's First Use and Wi-Fi settings use),
+ * measured on the same TouchPad (2026-11-27): `findnetworks` answers {"foundNetworks":[{
+ * "networkInfo":{"ssid","securityType","signalBars","signalLevel"}}]} with profileId and
+ * connectState on the joined one; `getinfo` {"wifiInfo":{"macAddress","wakeOnWlan","wmm",
+ * "roaming","powerSave"}}; `getprofilelist` {"profileList":[{"wifiProfile":{"ssid","profileId",
+ * "security"}}]}; `getprofile {profileId}` {"wifiProfile":{...},"ipInfo":{...}}. `connect` takes
+ * {ssid, security:{securityType, simpleSecurity:{passKey}} or {enterpriseSecurity}}, or
+ * {profileId}, answers {"profileId"}, and the join goes on in getstatus; `deleteprofile
+ * {profileId}` forgets one, and with no profileId all of them. No passkey is ever in an
+ * answer: Android doesn't give a saved one back.
+ *
  * Android's differences, each the truth rather than a copy: the interface is Android's
  * ("wlan0"); the network's name is Android's to give only with location access, so ssid is
  * left out without it; profileId is Android's network id. An open network's securityType
@@ -69,6 +80,7 @@ class WifiService(context: Context) {
                 WifiManager.NETWORK_STATE_CHANGED_ACTION ->
                     connectionChanged(i.getParcelableExtra<NetworkInfo>(WifiManager.EXTRA_NETWORK_INFO))
                 WifiManager.RSSI_CHANGED_ACTION -> signalChanged()
+                WifiManager.SUPPLICANT_STATE_CHANGED_ACTION -> supplicantChanged(i)
             }
         }
     }
@@ -80,6 +92,7 @@ class WifiService(context: Context) {
                 addAction(WifiManager.WIFI_STATE_CHANGED_ACTION)
                 addAction(WifiManager.NETWORK_STATE_CHANGED_ACTION)
                 addAction(WifiManager.RSSI_CHANGED_ACTION)
+                addAction(WifiManager.SUPPLICANT_STATE_CHANGED_ACTION)
             })
         }
     }
@@ -92,6 +105,176 @@ class WifiService(context: Context) {
         if (wifi == null) return
         bus.registerPrivate(SERVICE, "getstatus", wholeService = true, Bus.CallHandler { getstatus(it) })
         bus.registerPrivate(SERVICE, "setstate", wholeService = true, Bus.CallHandler { setstate(it) })
+        bus.registerPrivate(SERVICE, "findnetworks", wholeService = true, Bus.CallHandler { it.reply(findNetworks()) })
+        bus.registerPrivate(SERVICE, "getinfo", wholeService = true, Bus.CallHandler { it.reply(info()) })
+        bus.registerPrivate(SERVICE, "getprofilelist", wholeService = true, Bus.CallHandler { it.reply(profileList()) })
+        bus.registerPrivate(SERVICE, "getprofile", wholeService = true, Bus.CallHandler { it.reply(profile(it.params)) })
+        bus.registerPrivate(SERVICE, "connect", wholeService = true, Bus.CallHandler { it.reply(connect(it.params)) })
+        bus.registerPrivate(SERVICE, "deleteprofile", wholeService = true, Bus.CallHandler { it.reply(deleteProfile(it.params)) })
+    }
+
+    // ---- the join popup's calls ----
+
+    /** The networks around, strongest first, one row per name; a fresh scan is asked for each time (Android may hold it back). */
+    private fun findNetworks(): String {
+        val w = wifi!!
+        if (!w.isWifiEnabled) return Bus.error("WiFiDisabled")
+        runCatching { w.startScan() }
+        val results = try { w.scanResults.orEmpty() } catch (e: SecurityException) { return Bus.error("Android won't list the networks without location access") }
+        val ci = w.connectionInfo
+        val joined = ci?.ssid?.removeSurrounding("\"")
+        val saved = savedIds()
+        val found = org.json.JSONArray()
+        results.filter { !it.SSID.isNullOrEmpty() }.groupBy { it.SSID }.values
+            .map { same -> same.maxByOrNull { it.level }!! }.sortedByDescending { it.level }
+            .forEach { r ->
+                val net = JSONObject().put("ssid", r.SSID)
+                securityOf(r.capabilities)?.let { net.put("securityType", it) }
+                net.put("signalBars", bars(r.level).coerceAtLeast(1)).put("signalLevel", r.level)
+                saved[r.SSID]?.let { net.put("profileId", it) }
+                if (r.SSID == joined && ci.networkId != -1) {
+                    net.put("profileId", ci.networkId)
+                    connectState(currentInfo()).takeIf { it.isNotEmpty() && it != "notAssociated" }?.let { net.put("connectState", it) }
+                }
+                found.put(JSONObject().put("networkInfo", net))
+            }
+        return JSONObject().put("returnValue", true).put("foundNetworks", found).toString()
+    }
+
+    private fun securityOf(caps: String?): String? = when {
+        caps == null -> null
+        caps.contains("EAP") -> "enterprise"
+        caps.contains("PSK") || caps.contains("SAE") -> "wpa-personal"
+        caps.contains("WEP") -> "wep"
+        else -> null
+    }
+
+    /** Saved networks Android lets Lunacy see, by name. */
+    private fun savedIds(): Map<String, Int> = try {
+        wifi?.configuredNetworks.orEmpty().associate { it.SSID.removeSurrounding("\"") to it.networkId }
+    } catch (e: SecurityException) { emptyMap() }
+
+    private fun info(): String {
+        val mac = wifi?.connectionInfo?.macAddress?.takeIf { it != "02:00:00:00:00:00" }?.uppercase()
+        val i = JSONObject()
+        if (mac != null) i.put("macAddress", mac)
+        i.put("wakeOnWlan", "enabled").put("wmm", "enabled").put("roaming", "enabled").put("powerSave", "enabled")
+        return JSONObject().put("returnValue", true).put("wifiInfo", i).toString()
+    }
+
+    private fun profileJson(c: android.net.wifi.WifiConfiguration): JSONObject {
+        val sec = when {
+            c.allowedKeyManagement.get(android.net.wifi.WifiConfiguration.KeyMgmt.WPA_EAP) -> "enterprise"
+            c.allowedKeyManagement.get(android.net.wifi.WifiConfiguration.KeyMgmt.WPA_PSK) -> "wpa-personal"
+            c.wepKeys?.any { it != null } == true -> "wep"
+            else -> null
+        }
+        val p = JSONObject().put("ssid", c.SSID.removeSurrounding("\"")).put("profileId", c.networkId)
+        if (sec != null) p.put("security", JSONObject().put("securityType", sec))
+        return p
+    }
+
+    private fun profileList(): String {
+        val list = org.json.JSONArray()
+        try { wifi?.configuredNetworks.orEmpty().forEach { list.put(JSONObject().put("wifiProfile", profileJson(it))) } }
+        catch (e: SecurityException) { return Bus.error("Android won't list the saved networks") }
+        return JSONObject().put("returnValue", true).put("profileList", list).toString()
+    }
+
+    private fun profile(p: JSONObject): String {
+        val id = p.optInt("profileId", -1)
+        val c = try { wifi?.configuredNetworks.orEmpty().firstOrNull { it.networkId == id } } catch (e: SecurityException) { null }
+            ?: return Bus.error("ProfileNotFound")
+        val j = JSONObject().put("returnValue", true).put("wifiProfile", profileJson(c))
+        if (wifi?.connectionInfo?.networkId == id) ipInfo()?.let { j.put("ipInfo", it) }
+        return j.toString()
+    }
+
+    /**
+     * Joins a saved network ({profileId}) or a new one; a saved network of the same name is
+     * replaced, as webOS replaced its profile. Answers {"profileId"} at once; getstatus tells the
+     * join as it goes, and a refused password as associationFailed with IncorrectPasskey.
+     * Lunacy targets API 28, where Android still lets an app add and join networks.
+     */
+    private fun connect(p: JSONObject): String {
+        val w = wifi!!
+        if (!w.isWifiEnabled) return Bus.error("WiFiDisabled")
+        if (p.has("profileId")) {
+            val id = p.optInt("profileId")
+            joining = savedIds().entries.firstOrNull { it.value == id }?.key
+            if (!w.enableNetwork(id, true)) return Bus.error("ProfileNotFound")
+            w.reconnect()
+            return JSONObject().put("returnValue", true).put("profileId", id).toString()
+        }
+        val ssid = p.optString("ssid").ifEmpty { return Bus.error("BadArgument", 9) }
+        val c = android.net.wifi.WifiConfiguration().apply {
+            SSID = "\"" + ssid + "\""
+            hiddenSSID = p.optBoolean("wasCreatedWithJoinOther")
+        }
+        val sec = p.optJSONObject("security")
+        val simple = sec?.optJSONObject("simpleSecurity")
+        val key = simple?.optString("passKey").orEmpty()
+        val hex = simple?.optBoolean("isInHex") == true
+        when (sec?.optString("securityType").orEmpty()) {
+            "" -> c.allowedKeyManagement.set(android.net.wifi.WifiConfiguration.KeyMgmt.NONE)
+            "wpa-personal" -> c.preSharedKey = if (hex && key.length == 64) key else "\"" + key + "\""
+            "wep" -> {
+                c.allowedKeyManagement.set(android.net.wifi.WifiConfiguration.KeyMgmt.NONE)
+                c.allowedAuthAlgorithms.set(android.net.wifi.WifiConfiguration.AuthAlgorithm.OPEN)
+                c.allowedAuthAlgorithms.set(android.net.wifi.WifiConfiguration.AuthAlgorithm.SHARED)
+                val index = (simple?.optInt("keyIndex", 1) ?: 1).coerceIn(1, 4) - 1
+                c.wepKeys[index] = if (hex) key else "\"" + key + "\""
+                c.wepTxKeyIndex = index
+            }
+            "enterprise" -> {
+                val e = sec?.optJSONObject("enterpriseSecurity") ?: JSONObject()
+                val method = when (e.optString("eapType")) {
+                    "eapTtls" -> android.net.wifi.WifiEnterpriseConfig.Eap.TTLS
+                    "eapPeap", "eapAuto", "" -> android.net.wifi.WifiEnterpriseConfig.Eap.PEAP
+                    // TLS and FAST sign in with certificates, which webOS kept in its own store.
+                    else -> return Bus.error("Lunacy joins enterprise networks with PEAP or TTLS (a user name and password)")
+                }
+                c.allowedKeyManagement.set(android.net.wifi.WifiConfiguration.KeyMgmt.WPA_EAP)
+                c.allowedKeyManagement.set(android.net.wifi.WifiConfiguration.KeyMgmt.IEEE8021X)
+                c.enterpriseConfig = android.net.wifi.WifiEnterpriseConfig().apply {
+                    eapMethod = method
+                    phase2Method = android.net.wifi.WifiEnterpriseConfig.Phase2.MSCHAPV2
+                    identity = e.optString("userId")
+                    password = e.optString("password")
+                }
+            }
+            else -> return Bus.error("Lunacy can't join a " + sec?.optString("securityType") + " network")
+        }
+        savedIds()[ssid]?.let { w.removeNetwork(it) }
+        val id = w.addNetwork(c)
+        if (id == -1) return Bus.error("Android wouldn't add the network")
+        joining = ssid
+        w.enableNetwork(id, true)
+        w.reconnect()
+        return JSONObject().put("returnValue", true).put("profileId", id).toString()
+    }
+
+    private fun deleteProfile(p: JSONObject): String {
+        val w = wifi!!
+        val ids = if (p.has("profileId")) listOf(p.optInt("profileId")) else savedIds().values.toList()
+        if (ids.isEmpty()) return Bus.ok()
+        // Android lets an app forget only the networks it added itself; the rest stay.
+        val gone = ids.filter { w.removeNetwork(it) }
+        runCatching { w.saveConfiguration() }
+        return if (gone.isEmpty() && p.has("profileId")) Bus.error("ProfileNotFound") else Bus.ok()
+    }
+
+    /** The network connect was last asked to join, whose refused password is told as associationFailed. */
+    private var joining: String? = null
+
+    private fun supplicantChanged(i: Intent) {
+        if (i.getIntExtra(WifiManager.EXTRA_SUPPLICANT_ERROR, 0) != WifiManager.ERROR_AUTHENTICATING) return
+        val ssid = joining ?: return
+        joining = null
+        lastConnect = "associationFailed"
+        val net = JSONObject().put("ssid", ssid).put("connectState", "associationFailed").put("lastConnectError", "IncorrectPasskey")
+        savedIds()[ssid]?.let { net.put("profileId", it) }
+        send(base().put("status", "connectionStateChanged").put("networkInfo", net))
     }
 
     private fun getstatus(c: Bus.Call) {
@@ -185,12 +368,7 @@ class WifiService(context: Context) {
     private fun securityType(ssid: String): String? {
         val caps = try { wifi?.scanResults?.firstOrNull { it.SSID == ssid }?.capabilities } catch (e: SecurityException) { null }
             ?: return null
-        return when {
-            caps.contains("EAP") -> "enterprise"
-            caps.contains("PSK") || caps.contains("SAE") -> "wpa-personal"
-            caps.contains("WEP") -> "wep"
-            else -> null
-        }
+        return securityOf(caps)
     }
 
     /** The interface, address, subnet, gateway and name servers of the Wi-Fi network. */
@@ -248,6 +426,7 @@ class WifiService(context: Context) {
         // Android says DISCONNECTED as Wi-Fi turns on, before anything was ever connected.
         if (connect == "notAssociated" && lastConnect.isEmpty()) return
         lastConnect = connect
+        if (connect == "ipConfigured") joining = null
         send(connection(connect, null))
     }
 

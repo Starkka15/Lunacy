@@ -323,6 +323,16 @@ class AndroidNetwork(private val context: android.content.Context, private val b
                 "${ip and 0xff}.${ip shr 8 and 0xff}.${ip shr 16 and 0xff}.${ip shr 24 and 0xff}",
                 info.ssid.orEmpty().removeSurrounding("\""), info.bssid.orEmpty().uppercase(),
                 android.net.wifi.WifiManager.calculateSignalLevel(info.rssi, 3))
+        } else if (active.type == android.net.ConnectivityManager.TYPE_ETHERNET) {
+            // A wired connection (WebDroid x86 on a PC, or in a VM) as Wi-Fi with no network name,
+            // as Luna DE reports a desktop's: webOS knew only Wi-Fi and mobile data, and what reads
+            // the status (First Use's network check, the mail services' push) waits for one of them.
+            val ip = runCatching {
+                if (android.os.Build.VERSION.SDK_INT < 23) null
+                else cm.getLinkProperties(cm.activeNetwork)?.linkAddresses?.map { it.address }
+                    ?.firstOrNull { it is java.net.Inet4Address }?.hostAddress
+            }.getOrNull().orEmpty()
+            org.webosarchive.lunacy.core.NetworkSource.Wifi(ip, "", "", 2)
         } else null
         return org.webosarchive.lunacy.core.NetworkSource.Network(wifi, active.type == android.net.ConnectivityManager.TYPE_MOBILE)
     }
