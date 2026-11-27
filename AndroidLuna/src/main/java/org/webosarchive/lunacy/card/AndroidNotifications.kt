@@ -32,6 +32,12 @@ import org.json.JSONObject
  * download's progress), no media players, nothing Android itself ranks as silent. Only what
  * Android ranks high, and Do Not Disturb lets through, gets a banner; the rest only adds to
  * its dashboard. Android has already played the posting app's sound, so Lunacy plays none.
+ *
+ * In the ROM (WebDroid x86) Lunacy is the whole UI and Android's shade is off, so a notification
+ * Lunacy held back was shown nowhere. There ([takesAll]: Lunacy holds STATUS_BAR_SERVICE, which
+ * only a platform-signed system app gets) every one comes through: ongoing ones stay until their
+ * app ends them, a progress shows as a percentage, silent ones only join their dashboard. Media
+ * players stay with Now Playing (AndroidMedia), which already shows them.
  */
 object AndroidNotifications {
     private const val TAG = "LunacyNotifications"
@@ -41,6 +47,8 @@ object AndroidNotifications {
         /** Whether Android ranks it high enough to interrupt: a banner as it arrives. */
         val loud: Boolean,
         val autoCancel: Boolean, val contentIntent: PendingIntent?, val group: String?, val summary: Boolean,
+        /** Ongoing or a foreground service's: Android won't clear it, so a swipe leaves it. */
+        val ongoing: Boolean = false,
     ) {
         /** Arrived since anyone was last told: the Android Notifications app banners it, once. */
         var fresh = false
@@ -66,6 +74,12 @@ object AndroidNotifications {
     }
 
     val connected get() = listener != null
+
+    @Volatile private var takesAllCached: Boolean? = null
+
+    /** Whether Lunacy is the system's UI (the ROM), with Android's own shade off: then it shows every notification. */
+    fun takesAll(context: Context): Boolean = takesAllCached ?: (context.checkCallingOrSelfPermission("android.permission.STATUS_BAR_SERVICE") ==
+        android.content.pm.PackageManager.PERMISSION_GRANTED).also { takesAllCached = it }
 
     // ---- from the listener ----
 
@@ -116,22 +130,33 @@ object AndroidNotifications {
     private fun entryOf(context: Context, sbn: StatusBarNotification, rankings: NotificationListenerService.RankingMap?): Entry? {
         val n = sbn.notification
         if (sbn.packageName == context.packageName) return null
-        if ((n.flags and (Notification.FLAG_ONGOING_EVENT or Notification.FLAG_FOREGROUND_SERVICE)) != 0) return null
+        val all = takesAll(context)
+        val ongoing = (n.flags and (Notification.FLAG_ONGOING_EVENT or Notification.FLAG_FOREGROUND_SERVICE)) != 0
+        if (ongoing && !all) return null
         val extras = n.extras ?: return null
-        // A media player's controls, and a download's progress: not yet (Docs/luna-deltas.md B14).
+        // A media player's controls: Now Playing's (AndroidMedia). A download's progress: not yet
+        // as an app (Docs/luna-deltas.md B14), as a percentage in the ROM.
         if (extras.containsKey(Notification.EXTRA_MEDIA_SESSION)) return null
-        if (extras.getInt(Notification.EXTRA_PROGRESS_MAX, 0) > 0 || extras.getBoolean(Notification.EXTRA_PROGRESS_INDETERMINATE)) return null
+        val max = extras.getInt(Notification.EXTRA_PROGRESS_MAX, 0)
+        val indeterminate = extras.getBoolean(Notification.EXTRA_PROGRESS_INDETERMINATE)
+        if ((max > 0 || indeterminate) && !all) return null
         val ranking = rankings?.let { r -> NotificationListenerService.Ranking().takeIf { r.getRanking(sbn.key, it) } }
         val (quiet, loud) = rank(n, ranking)
-        if (quiet) return null
+        if (quiet && !all) return null
         val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty()
-        val text = (extras.getCharSequence(Notification.EXTRA_TEXT) ?: extras.getCharSequence(Notification.EXTRA_SUMMARY_TEXT) ?: n.tickerText)?.toString().orEmpty()
-        if (title.isBlank() && text.isBlank()) return null
+        var text = (extras.getCharSequence(Notification.EXTRA_TEXT) ?: extras.getCharSequence(Notification.EXTRA_SUMMARY_TEXT)
+            ?: extras.getCharSequence(Notification.EXTRA_BIG_TEXT) ?: n.tickerText)?.toString().orEmpty()
+        if (max > 0 && !indeterminate) {
+            val pct = "${100L * extras.getInt(Notification.EXTRA_PROGRESS, 0) / max}%"
+            text = if (text.isBlank()) pct else "${text.trim()} - $pct"
+        }
+        // The app's name stands in for a missing title (snapshot); with nothing at all, webOS shows nothing.
+        if (title.isBlank() && text.isBlank() && !all) return null
         // Do Not Disturb holds back the banner, not the dashboard.
         val interrupts = loud && (ranking?.matchesInterruptionFilter() ?: true)
-        return Entry(sbn.key, sbn.packageName, title.trim(), text.trim(), sbn.postTime, interrupts,
+        return Entry(sbn.key, sbn.packageName, title.trim(), text.trim(), sbn.postTime, interrupts && !ongoing,
             (n.flags and Notification.FLAG_AUTO_CANCEL) != 0, n.contentIntent, n.group,
-            (n.flags and Notification.FLAG_GROUP_SUMMARY) != 0)
+            (n.flags and Notification.FLAG_GROUP_SUMMARY) != 0, ongoing)
     }
 
     /** Whether Android ranks it silent, and whether it ranks it urgent: by its channel from Android 8, its priority before. */
@@ -252,7 +277,9 @@ object AndroidNotifications {
      */
     fun dismiss(keys: List<String>) {
         val l = listener
-        val gone = synchronized(entries) { keys.mapNotNull { entries.remove(it) } }
+        // An ongoing one stays, as in Android's shade: its app ends it.
+        val gone = synchronized(entries) { keys.mapNotNull { k -> entries[k]?.takeIf { !it.ongoing }?.let { entries.remove(k) } } }
+        if (synchronized(entries) { keys.any { entries[it]?.ongoing == true } }) changed()
         if (l == null && gone.isNotEmpty()) Log.w(TAG, "dismissed with no listener connected: ${gone.size} left in Android")
         for (e in gone) runCatching { l?.cancelNotification(e.key) }.onFailure { Log.w(TAG, "Android refused to clear ${e.key}: $it") }
         if (gone.isNotEmpty()) changed()
