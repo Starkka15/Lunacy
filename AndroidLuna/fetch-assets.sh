@@ -412,6 +412,8 @@ done
 # packages, so it lists none.
 mkdir -p $R/usr/palm/ipkgs && echo '[]' > $R/usr/palm/ipkgs/manifest.json
 cp -r $V/touchpad/etc-db/tempdb/kinds $V/touchpad/etc-db/tempdb/permissions $R/etc/palm/tempdb/
+# The languages and countries systemservice offers (getPreferenceValues), for First Use's language page.
+cp $V/touchpad/etc-locale/locale.txt $V/touchpad/etc-locale/region.json $R/etc/palm/
 cat > $R/etc/palm/NOTICE <<'NOTICE'
 db8 kind and permission files for the accounts, palmprofile and calendar reminders services,
 contacts (people, contacts, the app's preferences and the linker's), the activity manager, App Catalog, the

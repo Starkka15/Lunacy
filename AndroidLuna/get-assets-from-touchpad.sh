@@ -98,6 +98,9 @@ take etc-db/db etc/palm/db
 take etc-db/tempdb etc/palm/tempdb
 take etc-db/db_kinds etc/palm/db_kinds
 take etc-activities etc/palm/activities
+# The languages and countries systemservice offers (getPreferenceValues): First Use's language page.
+take etc-locale/locale.txt etc/palm/locale.txt
+take etc-locale/region.json etc/palm/region.json
 take tz/ext-timezones.json usr/palm/ext-timezones.json
 take command-resource-handlers.json usr/palm/command-resource-handlers.json
 # The mail services' side that isn't a program: their kinds, templates, the file cache's

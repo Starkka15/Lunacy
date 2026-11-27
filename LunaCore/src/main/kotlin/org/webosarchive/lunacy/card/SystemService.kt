@@ -39,6 +39,7 @@ class SystemService(private val webosRoot: File, private val store: File) {
         bus.register(SERVICE, "timezone/getTimeZoneFromEasData", Bus.CallHandler { it.reply(timeZoneFromEasData(it.params)) })
         bus.register(SERVICE, "getPreferences", Bus.CallHandler { getPreferences(it) })
         bus.register(SERVICE, "setPreferences", Bus.CallHandler { setPreferences(it) })
+        bus.register(SERVICE, "getPreferenceValues", Bus.CallHandler { it.reply(preferenceValues(it.params.optString("key"))) })
         bus.register(SERVICE, "wallpaper/importWallpaper", Bus.CallHandler { importWallpaper(it) })
         bus.register(SERVICE, "wallpaper/info", Bus.CallHandler { wallpaperInfo(it) })
         bus.register(SERVICE, "wallpaper/deleteWallpaper", Bus.CallHandler { deleteWallpaper(it) })
@@ -324,6 +325,22 @@ class SystemService(private val webosRoot: File, private val store: File) {
         subscribers.toList().forEach { (c, keys) ->
             if (changed.any { it in keys }) c.reply(reply(keys.filter { it in changed }))
         }
+    }
+
+    /**
+     * getPreferenceValues {key}: the values a preference may take, from the device's own lists
+     * in /etc/palm, as luna-sysservice reads them: `locale` (locale.txt: the languages and each
+     * one's countries, which First Use's language page lists) and `region` (region.json).
+     * Any other key answers {"returnValue":false}, as the reference TouchPad does.
+     */
+    private fun preferenceValues(key: String): String {
+        val file = when (key) {
+            "locale" -> "locale.txt"
+            "region" -> "region.json"
+            else -> return JSONObject().put("returnValue", false).toString()
+        }
+        return runCatching { JSONObject(File(webosRoot, "etc/palm/$file").readText()).put("returnValue", true).toString() }
+            .getOrElse { fail("getPreferenceValues: no /etc/palm/$file") }
     }
 
     private fun save() = runCatching { store.writeText(prefs.toString()) }
