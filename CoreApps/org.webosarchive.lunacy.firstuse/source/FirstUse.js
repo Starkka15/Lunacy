@@ -27,7 +27,7 @@ enyo.kind({
 				{content: $L("Welcome"), className: "title"},
 				{kind: "VFlexBox", className: "contentDefaults box", components: [
 					{content: $L("WebDroid x86 runs webOS apps on this device, the way a TouchPad ran them."), className: "text"},
-					{content: $L("A couple of things need Android's permission before the first app opens. Each is asked for once, here."), className: "text"}
+					{name: "welcomeAsk", content: $L("A couple of things need Android's permission before the first app opens. Each is asked for once, here."), className: "text"}
 				]},
 				{kind: "HFlexBox", className: "buttons", pack: "center", components: [
 					{kind: "Button", caption: $L("Next"), className: "enyo-button-affirmative", onclick: "next"}
@@ -160,13 +160,17 @@ enyo.kind({
 	gotStatus: function(inSender, inResponse) {
 		this.permissions = inResponse;
 		var steps = ["welcome"];
-		if (inResponse.storage && inResponse.storage.asked) { steps.push("storage"); }
-		if (inResponse.location && inResponse.location.asked) { steps.push("location"); }
-		if (inResponse.systemSettings && inResponse.systemSettings.asked) { steps.push("settings"); }
-		if (inResponse.background && inResponse.background.asked) { steps.push("background"); }
-		if (inResponse.notifications && inResponse.notifications.asked) { steps.push("notifications"); }
-		if (inResponse.homeLauncher && inResponse.homeLauncher.asked) { steps.push("home"); }
+		// Only what isn't granted yet: on WebDroid x86 the OS grants all of it, so First Use
+		// asks for nothing, as a webOS device's never did.
+		var ask = function(p) { return p && p.asked && !p.granted; };
+		if (ask(inResponse.storage)) { steps.push("storage"); }
+		if (ask(inResponse.location)) { steps.push("location"); }
+		if (ask(inResponse.systemSettings)) { steps.push("settings"); }
+		if (ask(inResponse.background)) { steps.push("background"); }
+		if (ask(inResponse.notifications)) { steps.push("notifications"); }
+		if (ask(inResponse.homeLauncher)) { steps.push("home"); }
 		steps.push("done");
+		this.$.welcomeAsk.setShowing(steps.length > 2);
 		// Opened by the shell for one page on an install that has done First Use: that page
 		// alone, put up on the first answer (the page's own watch asks again while it waits).
 		if (this.only) {
