@@ -38,6 +38,10 @@
         tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.STATUS_BAR"
         tools:ignore="ProtectedPermissions" />
+    <!-- WebDroid x86 (platform-signed): LunaKeyboard enabled and made the keyboard, once
+         (shell/SystemDefaults). An ordinary install isn't granted it. -->
+    <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS"
+        tools:ignore="ProtectedPermissions" />
     <!-- Lunacy x86, in the ROM: Android's apps as cards (shell/AndroidTasks.kt). Every app's
          tasks (GET_TASKS, honoured for a privileged app), a task's picture and closing one;
          the platform signature grants the last two. Elsewhere there are no Android cards. -->

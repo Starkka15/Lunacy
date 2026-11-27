@@ -436,6 +436,8 @@ class ShellActivity : Activity(), WindowHost {
         FormFactor.shown = FormFactor.decide(this)
         chrome = ShellChrome(this, chromeShell, bus, cardHost, lifecycle, exhibitions, notificationHost, shellHandler)
         LockScreen.host = lockScreenHost
+        // WebDroid x86's once-only setup: the webOS keyboard is the keyboard (ROM only).
+        SystemDefaults.apply(this)
         val installed = java.io.File(filesDir, "cryptofs/apps")
         // The webOS root filesystem services and package scripts see as /. Its ROM is laid down
         // (again after an update) off the main thread, below; a service's first call and a
