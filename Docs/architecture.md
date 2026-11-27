@@ -54,6 +54,16 @@ What this target means:
   install keeps its id across that change), background-started services and manifest
   receivers for implicit broadcasts are refused (Lunacy has neither), and Android's autofill
   reaches WebView forms (to check against the TouchPad).
+- **First Use in WebDroid x86.** There the OS grants Lunacy's permissions (the ROM's
+  default-permissions file), so the shell puts up webOS's own First Use instead
+  (`com.palm.app.firstuse`, webOS CE 3.2.0's, unchanged): a language, the terms, the webOS
+  Account and the device's name, with Wi-Fi joined in its own popup when a page needs the
+  network. Lunacy runs it as LunaSysMgr's minimal mode did: `PalmSystem.isMinimal` is true until
+  First Use is done, and `PalmSystem.shutdown()` (its Done, or Skip Account Setup) finishes First
+  Use and closes the card. It needs systemservice's `getPreferenceValues` (the TouchPad's
+  /etc/palm/locale.txt and region.json), the connection manager reporting a wired network as
+  Wi-Fi, and the wifi service's join calls (WifiService). A language picked there becomes
+  Android's too.
 - **First Use.** A webOS device put a First Use app in front of a new owner. Lunacy's
   (`CoreApps/org.webosarchive.lunacy.firstuse`, no launcher icon) is launched by the shell
   on the first start and asks for the Android permissions above, one page each, in Palm's

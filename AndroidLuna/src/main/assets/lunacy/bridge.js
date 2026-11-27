@@ -172,7 +172,8 @@
 		screenOrientation: N.screenOrientation ? N.screenOrientation() : "up",
 		// The shell sets this as cards gain and lose focus; a device always has it.
 		isActivated: false,
-		isMinimal: false,
+		// True for the First Use app while it runs as First Use, as LunaSysMgr's minimal mode.
+		isMinimal: N.isMinimal ? N.isMinimal() : false,
 		stageReady: function () { N.stageReady(); },
 		// Mojo's StageController.setWindowOrientation assigns to the property, so the two are
 		// the same thing; see the windowOrientation property below for what webOS did with it.
@@ -222,7 +223,8 @@
 			N.playSound(soundClass, soundFile ? String(soundFile) : "", Number(duration) || 0);
 		},
 		keepAlive: function () {},
-		shutdown: function () {},
+		// The First Use app's Done; anything else can't power the device off (AppWindow.shutdown).
+		shutdown: function () { if (N.shutdown) { N.shutdown(); } },
 		receivePageUpDownInLandscape: function () {},
 		show: function () {},
 		hide: function () {},

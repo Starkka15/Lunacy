@@ -352,6 +352,8 @@ class LunacyService(
     }
 
     /** First Use has run. The shell won't launch it again, and asks for storage itself from then on if it is missing. */
+    fun finishFirstUse() { firstUseDone() }
+
     private fun firstUseDone(): String {
         setFirstUseDone(context)
         // First Use had its Running in the Background page; the shell doesn't put it up again.
@@ -722,6 +724,12 @@ class LunacyService(
         const val SERVICE = "org.webosarchive.lunacy"
         /** Lunacy's First Use app, launched by the shell on the first start (ShellActivity). */
         const val FIRST_USE_APP = "org.webosarchive.lunacy.firstuse"
+        /**
+         * webOS's own First Use (HP's, as webOS CE 3.2.0 ships it, with codepoet's changes). It
+         * is WebDroid x86's First Use: there the OS grants Lunacy's permissions, so nothing is
+         * left for Lunacy's own to ask, and the owner meets what a TouchPad's owner met.
+         */
+        const val WEBOS_FIRST_USE_APP = "com.palm.app.firstuse"
         /** Software Manager, which hides and shows the launcher's apps. */
         const val SOFTWARE_MANAGER = "com.palm.app.swmanager"
         /** Bundled settings apps that are Lunacy's own beside its org.webosarchive.lunacy ones ([ownApp]). */

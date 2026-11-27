@@ -522,10 +522,11 @@ class ShellActivity : Activity(), WindowHost {
         chrome.goImmersive()
 
         // First Use, as a webOS device put it in front of a new owner: once, on the first
-        // start, it asks for Android's permissions (LunacyService). After it has run, the
-        // shell asks for storage itself if it is still missing, as it did before First Use.
+        // start. As an app, Lunacy's own, which asks for Android's permissions (LunacyService);
+        // in WebDroid x86, webOS's own (firstUseApp). After it has run, the shell asks for
+        // storage itself if it is still missing, as it did before First Use.
         if (!LunacyService.firstUseDone(this)) {
-            cards.post { launch(LunacyService.FIRST_USE_APP) }
+            cards.post { launch(firstUseApp()) }
         } else {
             askForStorage()
         }
@@ -1117,6 +1118,27 @@ class ShellActivity : Activity(), WindowHost {
      * so these follow Android's settings: an app that formats a date or a time gets the same
      * answer as the shell's own clock.
      */
+    /**
+     * The First Use the shell puts up. In WebDroid x86 (platform-signed: Lunacy holds
+     * STATUS_BAR_SERVICE) the OS has granted everything Lunacy's own First Use asks for, so it
+     * is webOS's own: language, terms, the webOS Account and the device's name, as on a TouchPad.
+     */
+    private fun firstUseApp(): String =
+        if (LockScreen.enabled(this) && registry.get(LunacyService.WEBOS_FIRST_USE_APP) != null) LunacyService.WEBOS_FIRST_USE_APP
+        else LunacyService.FIRST_USE_APP
+
+    override fun isMinimal(appId: String) =
+        appId == LunacyService.WEBOS_FIRST_USE_APP && !LunacyService.firstUseDone(this)
+
+    /** webOS's First Use is done (its Done, or Skip Account Setup): First Use finishes and its card goes. */
+    override fun shutdown(window: AppWindow) {
+        if (!isMinimal(window.appId)) { Log.i(AppServer.TAG, "[${window.appId}] PalmSystem.shutdown ignored"); return }
+        Log.i(AppServer.TAG, "first use: webOS First Use is done")
+        lunacyService?.finishFirstUse()
+        // As the page's own window.close() would: Lunacy's First Use ends that way.
+        onWindowClosed(window)
+    }
+
     override fun localeInfo(): String {
         val locale = resources.configuration.locale
         val language = locale.language.lowercase().ifEmpty { "en" }
@@ -1228,6 +1250,8 @@ class ShellActivity : Activity(), WindowHost {
             }
             // webOS's Auto Dim: the display owner acts on it, and here that is Android's.
             "enableALS" -> displayService.setAutomaticBrightness(value == true)
+            // A language picked on webOS (First Use's language page) was the whole device's.
+            "locale" -> SystemDefaults.applyLanguage(this, value as? JSONObject)
         }
     }
 

@@ -1,0 +1,15 @@
+HP's First Use (com.palm.app.firstuse), as webOS Community Edition 3.2.0 ships it: webOS
+Archive's rework of it (appinfo version 1.1.12, "webOS Account"), copied unchanged from the
+reference TouchPad's /usr/palm/applications. Its pages are a language, the community terms, the
+webOS Account and the device's name, with Wi-Fi joined when a page needs the network. The CE
+changes are codepoet's (webOS Archive), each marked "webOS Archive" or "webOS CE" in the source.
+
+It is WebDroid x86's First Use (the shell's firstUseApp): there the OS grants Lunacy's Android
+permissions, so the owner meets what a TouchPad's owner met. Lunacy runs it as LunaSysMgr's
+minimal mode did: PalmSystem.isMinimal is true until First Use is done, and its Done
+(PalmSystem.shutdown, which powered a TouchPad off to finish setup) finishes First Use and
+closes the card. As an app Lunacy keeps its own First Use (org.webosarchive.lunacy.firstuse).
+
+The original is copyright Palm, Inc. / Hewlett-Packard, never released under an open licence;
+distributed by Lunacy as abandonware, like Mojo, the Prelude fonts and the TouchPad wallpapers:
+no owner has asserted rights since webOS was discontinued. The CE changes are webOS Archive's.

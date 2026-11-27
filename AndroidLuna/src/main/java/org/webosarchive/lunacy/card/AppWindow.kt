@@ -56,6 +56,12 @@ interface WindowLifecycle {
     fun stageFocused(window: AppWindow, focused: Boolean) {}
     /** A hybrid app's plugins for this window (Docs/pdk.md, "Hybrid apps"); null where there is no PDK runtime. */
     fun hybridPlugins(window: AppWindow): HybridPlugins? = null
+    /**
+     * PalmSystem.shutdown(). On webOS it powered the device off; the First Use app calls it
+     * on Done while it runs as First Use ([DeviceFacts.isMinimal]), and that finishes First
+     * Use here. Anything else that calls it is ignored, as Lunacy can't power the device off.
+     */
+    fun shutdown(window: AppWindow) {}
 }
 
 /** What a page shows through the shell rather than in its card: banners, their sounds, the clipboard. */
@@ -91,6 +97,12 @@ interface DeviceFacts {
     fun screenSize(emulated: Boolean): String
     /** PalmSystem's locale, localeRegion, phoneRegion and timeFormat, as JSON. */
     fun localeInfo(): String
+    /**
+     * PalmSystem.isMinimal: LunaSysMgr ran in minimal mode (`-u minimal -a com.palm.app.firstuse`)
+     * until First Use was done, and the First Use app reads it to know it is First Use and
+     * not an app launched from the launcher.
+     */
+    fun isMinimal(appId: String): Boolean = false
     /** Android pixels per CSS pixel: apps get TouchPad-sized pixels (Docs/architecture.md, Screen size). */
     val pixelScale: Float
     /**
@@ -702,6 +714,8 @@ open class AppWindow(
         @JavascriptInterface fun screenSize(): String = host.screenSize(emulated)
         /** PalmSystem's locale fields and clock format, from Android's own settings. */
         @JavascriptInterface fun localeInfo(): String = host.localeInfo()
+        @JavascriptInterface fun isMinimal(): Boolean = host.isMinimal(appId)
+        @JavascriptInterface fun shutdown() { main.post { host.shutdown(this@AppWindow) } }
         /** The process id in PalmSystem.identifier: one per window, as a device gave. */
         @JavascriptInterface fun processId(): Int = pid
         @JavascriptInterface fun activityId(): Int = host.activityId(this@AppWindow)

@@ -29,6 +29,25 @@ object SystemDefaults {
         if (!prefs.getBoolean("keyboard", false) && keyboard(context)) prefs.edit().putBoolean("keyboard", true).apply()
     }
 
+    /**
+     * webOS's locale preference ({languageCode, countryCode}) made Android's language too, as a
+     * TouchPad's language was the whole device's. Only in the ROM (CHANGE_CONFIGURATION, which
+     * Android's own language settings use through LocalePicker); as an app it stays webOS's.
+     */
+    fun applyLanguage(context: Context, locale: org.json.JSONObject?) {
+        val lang = locale?.optString("languageCode").orEmpty()
+        if (lang.isEmpty() || context.checkCallingOrSelfPermission("android.permission.CHANGE_CONFIGURATION") != PackageManager.PERMISSION_GRANTED) return
+        val country = locale?.optString("countryCode").orEmpty().uppercase()
+        val wanted = java.util.Locale(lang, country)
+        if (context.resources.configuration.locales[0] == wanted) return
+        runCatching {
+            Class.forName("com.android.internal.app.LocalePicker")
+                .getMethod("updateLocales", android.os.LocaleList::class.java)
+                .invoke(null, android.os.LocaleList(wanted))
+            Log.i(AppServer.TAG, "system defaults: Android's language is now $wanted")
+        }.onFailure { Log.w(AppServer.TAG, "system defaults: couldn't set Android's language to $wanted: $it") }
+    }
+
     /** LunaKeyboard on and chosen; false while it isn't installed (or Android hasn't listed it yet), to try again next start. */
     private fun keyboard(context: Context): Boolean {
         val r = context.contentResolver
