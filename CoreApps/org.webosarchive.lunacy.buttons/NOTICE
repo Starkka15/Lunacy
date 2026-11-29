@@ -1,0 +1,18 @@
+Lunacy x86's Buttons (org.webosarchive.lunacy.buttons), WebDroid x86's button remapper and
+driver list. webOS had no such app; this one is in Palm's look, laid out like Lunacy's Sounds &
+Alerts.
+
+It talks to palm://org.webosarchive.lunacy/hardware/ (AndroidLuna card/Hardware.kt), which
+works through the ROM's hardware helper, webdroid-hwd. On a device without the helper the app
+says so and changes nothing.
+
+The app's code (source/Buttons.js, index.html, depends.js, appinfo.json) and its icon
+(icon.png, icon-256x256.png, images/buttons_48x48.png, drawn for it with ImageMagick) are
+Lunacy x86's, under the same terms as the rest of Lunacy. These files are not:
+
+- stylesheets/buttons.css (all but its last block, which is Lunacy x86's),
+  images/light_chrome_drop_shadow_header.png and images/light_chrome_drop_shadow_footer.png
+
+  Copyright Palm, Inc. / Hewlett-Packard, copied from Lunacy's Sounds & Alerts, which took
+  them unchanged from com.palm.app.soundsandalerts on the reference TouchPad. Never released
+  under an open licence; distributed by Lunacy as abandonware, like Mojo and the Prelude fonts.

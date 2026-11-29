@@ -34,7 +34,7 @@ class Bus {
                /** The payload as sent: params is {} when it isn't an object (systemservice's getTimeZoneRules takes an array). */
                val raw: String = params.toString()) {
         /** Stays open ([staysOpen]). */
-        val subscribe get() = staysOpen(method, params)
+        val subscribe get() = staysOpen(method, params, service)
         /** The calling app's id, without the " <pid>" LS2 adds to a service process's name. */
         val app get() = appId.substringBefore(' ')
         @Volatile var cancelled = false
@@ -191,8 +191,19 @@ class Bus {
          * Whether a call stays open: "subscribe": true, or a db8 watch ("watch": true on find,
          * or the watch method). One rule for the bus, luna-send's relay and the pages' bridge.
          */
-        fun staysOpen(method: String, params: JSONObject) =
-            params.optBoolean("subscribe", false) || params.optBoolean("watch", false) || method == "watch"
+        fun staysOpen(method: String, params: JSONObject, service: String = "") =
+            params.optBoolean("subscribe", false) || params.optBoolean("watch", false) || method == "watch" ||
+                (service.isNotEmpty() && "$service/$method" in inStages)
+
+        /**
+         * Methods that answer in several replies though the call doesn't subscribe. webOS's
+         * bridge passed every reply on to a call until it was cancelled, subscribed or not (Mojo's
+         * Service.Request hands each to its callbacks), and Preware's ipkgservice sends a file in
+         * chunks to calls that don't subscribe (getAppinfoFile, getControlFile). Such a call is
+         * kept open like a subscription; its service cancels it after its last reply.
+         */
+        private val inStages = java.util.Collections.synchronizedSet(HashSet<String>())
+        fun answersInStages(service: String, method: String) { inStages += "$service/$method" }
 
         /** ls-hubd's own name: its signals live here. */
         const val BUS = "com.palm.bus"
@@ -207,7 +218,9 @@ class Bus {
 
         /** [staysOpen] for a call by its URL and payload, before it is made (luna-send's relay, the pages' bridge). */
         fun staysOpen(url: String, payload: String): Boolean =
-            staysOpen(serviceAndMethod(url).second, runCatching { JSONObject(payload.ifEmpty { "{}" }) }.getOrDefault(JSONObject()))
+            serviceAndMethod(url).let { (service, method) ->
+                staysOpen(method, runCatching { JSONObject(payload.ifEmpty { "{}" }) }.getOrDefault(JSONObject()), service)
+            }
 
         /** Whether a reply says it worked: its returnValue, read as JSON (never by searching the text). */
         fun succeeded(reply: String): Boolean = parse(reply)?.optBoolean("returnValue") ?: false

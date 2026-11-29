@@ -27,6 +27,7 @@ import org.webosarchive.lunacy.card.AppWindow
 import org.webosarchive.lunacy.card.ApplicationManager
 import org.webosarchive.lunacy.card.Bus
 import org.webosarchive.lunacy.card.Packages
+import org.webosarchive.lunacy.card.IpkgService
 import org.webosarchive.lunacy.card.SystemProperties
 import org.webosarchive.lunacy.card.WindowHost
 import org.webosarchive.lunacy.card.ActivityManager
@@ -98,6 +99,8 @@ class ShellActivity : Activity(), WindowHost {
     /** Launch points apps have added (applicationManager/addLaunchPoint). */
     private lateinit var addedLaunchPoints: LaunchPoints
     private lateinit var packages: Packages
+    /** WebDroid x86's hardware helper: driver packages and the Buttons app (card/Hardware.kt). */
+    private lateinit var hardware: org.webosarchive.lunacy.card.Hardware
     private lateinit var jsServices: JsServices
     /** The TouchPad's native system services (mail, the file cache), from the webOS root. */
     private lateinit var nativeServices: NativeServices
@@ -460,6 +463,10 @@ class ShellActivity : Activity(), WindowHost {
         addedLaunchPoints = LaunchPoints(webos.root, files)
         Http.init(AndroidAssets(assets), org.webosarchive.lunacy.card.AndroidCookies)
         packages = Packages(files.root, java.io.File(cacheDir, "packages"), webos)
+        hardware = org.webosarchive.lunacy.card.Hardware(this, files.root)
+        // A driver package's bundle goes to the ROM's helper once it is installed or removed.
+        // and in WebDroid x86 Preware keeps to WebDroid x86's own feeds (IpkgService.turnOffWebosFeeds).
+        packages.changed = { hardware.syncDrivers(); if (LockScreen.enabled(this)) IpkgService.turnOffWebosFeeds(files.root) }
         // Native services already in the webOS root are on the bus from the start, before the
         // configurator sends the file cache its types, as ls-hubd knew every service file at
         // boot and started one on its first call; the root's update below registers what it adds.
@@ -472,6 +479,16 @@ class ShellActivity : Activity(), WindowHost {
             files.warm()
             Log.i(AppServer.TAG, "webOS root ready in ${System.currentTimeMillis() - t} ms")
             removeOutdatedPackages()
+            // WebDroid x86: Preware's feed of drivers for this hardware, and the drivers the
+            // installed packages carry, in case the helper's copy is behind.
+            if (LockScreen.enabled(this)) IpkgService.turnOffWebosFeeds(files.root)
+            if (hardware.available) {
+                val conf = java.io.File(files.root, "etc/ipkg")
+                if (!java.io.File(conf, "webdroid-drivers.conf").exists() && !java.io.File(conf, "webdroid-drivers.conf.disabled").exists()) {
+                    conf.mkdirs(); java.io.File(conf, "webdroid-drivers.conf").writeText(org.webosarchive.lunacy.card.Hardware.FEED + "\n")
+                }
+                hardware.syncDrivers()
+            }
             // What the ROM brought: its services and their db8 kinds, and any system apps.
             // Activities run once the root's services are on the bus, as webOS's waited for boot.
             // Not for a shell that has gone meanwhile: Android 17 relaunches an app it has just
@@ -484,6 +501,7 @@ class ShellActivity : Activity(), WindowHost {
                 lifecycle.bootSettled = { !activityManager.bootActivitiesPending() }
                 lifecycle.bootPending = { activityManager.bootActivitiesDescribed() }
                 afterFirstUse(); androidNotificationsChanged(); FontWarmer(this, server).warmWhenIdle()
+                installRomPackages()
             }
         }, "webos-root").start()
 
@@ -770,6 +788,30 @@ class ShellActivity : Activity(), WindowHost {
 
     override fun playSound(window: AppWindow, soundClass: String, soundFile: String, duration: Int) =
         sounds.play(window.appId, soundClass, soundFile, duration)
+
+    /**
+     * WebDroid x86: the packages its ROM brings in /system/etc/webdroid/preinstall (Preware),
+     * named `<package id>_<version>_<arch>.ipk`. Each is installed once, as an ordinary package,
+     * so its own scripts run and it can be updated or removed like any other; one the owner
+     * removes stays removed. Nothing to do anywhere else.
+     */
+    private fun installRomPackages() {
+        val ipks = java.io.File(ROM_PACKAGES).listFiles { f -> f.name.endsWith(".ipk") }.orEmpty().sortedBy { it.name }
+        if (ipks.isEmpty()) return
+        val record = java.io.File(filesDir, "rom-packages")
+        val offered = java.util.Collections.synchronizedSet(if (record.isFile) record.readLines().toMutableSet() else mutableSetOf())
+        fun save() = synchronized(offered) { runCatching { record.writeText(offered.sorted().joinToString("\n", postfix = "\n")) } }
+        for (ipk in ipks) {
+            val id = ipk.name.substringBefore('_')
+            if (id in offered) continue
+            if (packages.isInstalled(id)) { offered += id; continue }
+            Log.i(AppServer.TAG, "installing ${ipk.name}, which the ROM brings")
+            install(ipk.path, banners = false) { r ->
+                if (r.error == null) { offered += id; save() } else Log.w(AppServer.TAG, "the ROM's ${ipk.name} didn't install: ${r.error}")
+            }
+        }
+        save()
+    }
 
     /**
      * Installs a package, as Preware did for the App Museum: banners report progress, and
@@ -1351,6 +1393,28 @@ class ShellActivity : Activity(), WindowHost {
             override fun pinStatus() = homeScreenPins.status()
             override fun pinToHome(app: AppInfo, icon: android.graphics.Bitmap?) = homeScreenPins.pin(app, icon)
         }).also { it.register(bus) }
+        hardware.register(bus, lunacyService!!::ownApp)
+        // Preware's package manager service, so the real Preware runs (IpkgService).
+        IpkgService(files.root, object : IpkgService.Shell {
+            override fun install(source: String, requester: String, progress: (Int) -> Unit, done: (Packages.Result) -> Unit) =
+                this@ShellActivity.install(source, requester, progress, banners = false, onDone = done)
+            override fun remove(pkg: String, done: (String?) -> Unit) {
+                val app = registry.get(pkg)?.takeIf { it.userInstalled }
+                when {
+                    app != null -> removeInstalled(app, done)
+                    packages.isInstalled(pkg) -> packages.removePackage(pkg) { e -> appsChanged(); jsServices.reload(); done(e) }
+                    else -> done("$pkg isn't installed")
+                }
+            }
+            override fun rescan() = appsChanged()
+            override fun restartDevice(): Boolean = try {
+                val power = getSystemService(POWER_SERVICE) as android.os.PowerManager
+                if (checkSelfPermission(android.Manifest.permission.REBOOT) != android.content.pm.PackageManager.PERMISSION_GRANTED) false
+                else { shellHandler.postDelayed({ runCatching { power.reboot(null) } }, 500); true }
+            } catch (e: Exception) { false }
+            override fun resolve(webosPath: String) = java.io.File(webos.mapPaths(webosPath))
+            override val bus get() = this@ShellActivity.bus
+        }).register(bus)
         val connections = ConnectionManager(org.webosarchive.lunacy.card.AndroidNetwork(this) { sleepWake.blocked }).also { it.register(bus) }
         closeOnDestroy += connections::stop
         sleepWake.onBlockedChanged = connections::changed
@@ -1507,9 +1571,17 @@ class ShellActivity : Activity(), WindowHost {
         /** How long [afterFirstUse] waits for the profile account's flag, and how often it looks. */
         private const val PROFILE_FLAG_WAIT_MS = 60_000L
         private const val PROFILE_FLAG_STEP_MS = 500L
+        /** Where the WebDroid x86 ROM puts the packages it brings ([installRomPackages]). */
+        private const val ROM_PACKAGES = "/system/etc/webdroid/preinstall"
 
         /** The shell that is up, if any: a second one hands off to it ([onCreate]). */
         private var live: java.lang.ref.WeakReference<ShellActivity>? = null
+
+        /** A webOS banner from a part of Lunacy outside the shell (the hardware helper, button actions). */
+        fun banner(appId: String, message: String) {
+            val shell = live?.get() ?: return
+            shell.runOnUiThread { if (!shell.isDestroyed) shell.systemBanner(appId, message) }
+        }
         /** This process has had its startup sound (webOS's boot.mp3): see [onCreate]. */
         private var bootSounded = false
         /** onActivityResult code for Android's credential confirmation (matchDevicePasscode). */

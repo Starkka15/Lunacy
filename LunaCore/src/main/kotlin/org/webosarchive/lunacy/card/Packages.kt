@@ -24,6 +24,12 @@ class Packages(val root: File, private val cache: File, private val webos: Scrip
     private val main = Platform.scheduler
 
     /**
+     * Heard on the package thread after each install or removal that went through, before its
+     * result is posted: the shell hands driver packages' files to the ROM's helper from here.
+     */
+    @Volatile var changed: () -> Unit = {}
+
+    /**
      * source is an http(s) URL, a file:// URL or a path on the device. [progress] hears 0…100
      * on the main thread as it goes: the download, then 100 once it is unpacked. [title] hears
      * the package's app's title from its appinfo.json, once the package is on the device.
@@ -34,6 +40,7 @@ class Packages(val root: File, private val cache: File, private val webos: Scrip
                 Log.w(AppServer.TAG, "install $source failed", e)
                 Result(source, emptyList(), e.message ?: e.javaClass.simpleName)
             }
+            if (r.error == null) runCatching { changed() }.onFailure { Log.w(AppServer.TAG, "after install", it) }
             main.post { done(r) }
         }
     }
@@ -68,6 +75,33 @@ class Packages(val root: File, private val cache: File, private val webos: Scrip
             } catch (e: Exception) {
                 Log.w(AppServer.TAG, "remove $appId failed", e); e.message ?: e.javaClass.simpleName
             }
+            if (error == null) runCatching { changed() }.onFailure { Log.w(AppServer.TAG, "after remove", it) }
+            main.post { done(error) }
+        }
+    }
+
+    /** Whether ipkg's records list this package (by its control file's Package). */
+    fun isInstalled(pkg: String) = PACKAGE_NAME.matches(pkg) && ".." !in pkg && File(info, "$pkg.control").isFile
+
+    /**
+     * Removes a package by its ipkg name, as `ipkg remove` did: prerm, its listed files, postrm
+     * and its records. For packages with no app of their own (drivers, libraries, services
+     * only); one with an app goes through [remove], so the app's folder and windows go too.
+     */
+    fun removePackage(pkg: String, done: (String?) -> Unit) {
+        worker.execute {
+            val error = try {
+                if (!isInstalled(pkg)) throw IOException("$pkg isn't installed")
+                script(pkg, "prerm", "remove")
+                removeListed(pkg)
+                script(pkg, "postrm", "remove")
+                forget(pkg)
+                Log.i(AppServer.TAG, "removed package $pkg")
+                null
+            } catch (e: Exception) {
+                Log.w(AppServer.TAG, "remove package $pkg failed", e); e.message ?: e.javaClass.simpleName
+            }
+            if (error == null) runCatching { changed() }.onFailure { Log.w(AppServer.TAG, "after remove", it) }
             main.post { done(error) }
         }
     }

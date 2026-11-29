@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android's accessibility settings show this under WebDroid x86 Buttons (card/Hardware.kt). -->
+    <string name="button_actions_description">Carries out the webOS actions you give hardware buttons in the Buttons app, such as rotation lock. It only sees button presses.</string>
+</resources>

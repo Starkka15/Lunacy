@@ -1,0 +1,12 @@
+{
+	"id": "org.webosarchive.lunacy.buttons",
+	"version": "1.0.0",
+	"vendor": "webOS Archive",
+	"type": "web",
+	"main": "index.html",
+	"title": "Buttons",
+	"icon": "icon.png",
+	"splashicon": "icon-256x256.png",
+	"uiRevision": 2,
+	"keywords": ["Settings", "Preferences", "Buttons", "Keys", "Remap", "Hardware", "Drivers"]
+}

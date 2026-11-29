@@ -43,6 +43,7 @@ and each of those changes is marked `[Lunacy]` in its source.
 | Wi-Fi | `com.palm.app.wifi` | 1.0.0 | Lunacy's shortcut to Android's Wi-Fi settings |
 | First Use | `org.webosarchive.lunacy.firstuse` | 1.0.0 | Lunacy's own, in Palm's First Use look; no icon |
 | First Use (webOS) | `com.palm.app.firstuse` | 1.1.12 | HP's, with webOS CE 3.2.0's changes (codepoet), from the reference TouchPad (abandonware); WebDroid x86's First Use, no icon |
+| Buttons | `org.webosarchive.lunacy.buttons` | 1.0.0 | Lunacy x86's own, in Palm's look: WebDroid x86's button remapper and driver list (AndroidLuna card/Hardware.kt); says so and changes nothing without the ROM's hardware helper |
 | Android Notifications | `org.webosarchive.lunacy.notifications` | 1.0.0 | Lunacy's own: Android's notifications as Enyo dashboards ([luna-deltas B14](../Docs/luna-deltas.md)); headless, no icon |
 
 These folders hold only the apps. The services they talk to (mail, Exchange, calendar,

@@ -42,6 +42,9 @@
          (shell/SystemDefaults). An ordinary install isn't granted it. -->
     <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS"
         tools:ignore="ProtectedPermissions" />
+    <!-- WebDroid x86: Preware's "Restart Device", which driver packages ask for (IpkgService). -->
+    <uses-permission android:name="android.permission.REBOOT"
+        tools:ignore="ProtectedPermissions" />
     <!-- WebDroid x86: a language picked in webOS's First Use becomes Android's (SystemDefaults). -->
     <uses-permission android:name="android.permission.CHANGE_CONFIGURATION"
         tools:ignore="ProtectedPermissions" />
@@ -219,6 +222,18 @@
             <intent-filter>
                 <action android:name="android.service.notification.NotificationListenerService" />
             </intent-filter>
+        </service>
+        <!-- WebDroid x86: webOS's actions for hardware buttons, such as rotation lock, wherever
+             the person is (card/Hardware.kt, ButtonActions). Lunacy turns it on itself when the
+             Buttons app first assigns one; it sees key presses only. -->
+        <service android:name=".card.ButtonActions"
+            android:exported="true"
+            android:label="WebDroid x86 Buttons"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data android:name="android.accessibilityservice" android:resource="@xml/button_actions" />
         </service>
         <!-- The gear beside that entry: opens Palm's Exhibition app, which owns the choice. -->
         <activity android:name=".shell.ExhibitionSettingsActivity" android:exported="true"

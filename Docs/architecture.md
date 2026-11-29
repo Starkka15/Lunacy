@@ -1299,6 +1299,34 @@ no `openDatabase` at all, and Lunacy provides it in JS instead:
     and `applicationManager/listPackages` lists packages with their apps and services. `applicationManager/listAllHandlersForMime` names Preware as
     the handler for `.ipk` (Lunacy answers for Preware's ids), and `launchPointChanges`
     tells subscribers of apps added and removed.
+  - **The real Preware** (`IpkgService.kt`). Preware 1.9.18 runs unchanged: Lunacy answers
+    its `org.webosinternals.ipkgservice` (API 18) itself instead of the Linux binary Preware
+    ships, which Lunacy can't run. Feeds are the `src/gz` lines in
+    `/media/cryptofs/apps/etc/ipkg/*.conf`, which Preware's own postinst writes; `downloadFeed`
+    fetches and unpacks each into `usr/lib/ipkg/cache`; `getListFile`, `getControlFile` and
+    `getStatusFile` answer in Preware's chunks (start, middle, end); installs, replaces and
+    removals go through Lunacy's own install path with Preware's stages (begin ... completed or
+    failed). `getMachineName` answers "topaz". "Restart Device" reboots Android, which needs
+    REBOOT, so it works only in WebDroid x86. When Preware is installed, Lunacy no longer
+    stands in for it.
+  - **WebDroid x86's hardware** (`AndroidLuna card/Hardware.kt`, `ButtonActions`). On
+    WebDroid x86, which ships the root helper `webdroid-hwd` (webdroid-x86 `hwd/`), Lunacy:
+    - keeps Preware to WebDroid x86's own feeds (`webdroid-*.conf`): every feed Preware sets up
+      for original webOS is turned off once, after each package change
+      (`IpkgService.turnOffWebosFeeds`, the user's decision on 2026-11-29); one turned back on
+      in Manage Feeds stays on. This part needs only the ROM (platform signature), not the helper;
+    - sets up Preware's "WebDroid x86 Drivers" feed (`etc/ipkg/webdroid-drivers.conf`, once;
+      disabling it in Preware sticks);
+    - after each install or removal copies the signed driver bundles that packages put in
+      `usr/lib/webdroid/drivers` to its device-protected storage and sets
+      `sys.webdroid.hwd=apply`; the helper installs the ones signed with the drivers key, and
+      a banner says when a restart is needed or a driver was refused;
+    - answers `palm://org.webosarchive.lunacy/hardware/*` for the Buttons app
+      (`CoreApps/org.webosarchive.lunacy.buttons`): catch one press of any button, then give it
+      an Android key (the helper writes it into the device's key layout) or a webOS action.
+      webOS actions come as MACRO keys to the accessibility service `ButtonActions`, which
+      Lunacy turns on itself: MACRO_1 is rotation lock.
+    Elsewhere `hardware/status` says `available: false` and the Buttons app says so.
   - **Content handlers** (`ContentHandlers.kt`). Which app opens which type of file: every
     installed app's appinfo.json `mimeTypes`, then the system's `resources` from
     `/usr/palm/command-resource-handlers.json`, leaving out entries for apps Lunacy hasn't
