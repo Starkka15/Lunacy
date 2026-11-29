@@ -32,7 +32,11 @@ import java.util.concurrent.Executors
  */
 class Hardware(private val context: Context, private val packagesRoot: File) {
     val available get() = File(HELPER).exists() && File(PUBKEY).exists()
-    private val inbox = File(context.createDeviceProtectedStorageContext().filesDir, "webdroid")
+    // Device-protected storage, which the helper can read before the owner unlocks (Android 7+;
+    // the helper is only in WebDroid x86's Android 15 ROM, so older Androids never get this far).
+    private val inbox = File(
+        (if (android.os.Build.VERSION.SDK_INT >= 24) context.createDeviceProtectedStorageContext() else context).filesDir,
+        "webdroid")
     private val buttonsFile get() = File(inbox, "buttons.json")
     /** One request at a time: the helper is one property and one folder. */
     private val queue = Executors.newSingleThreadExecutor()

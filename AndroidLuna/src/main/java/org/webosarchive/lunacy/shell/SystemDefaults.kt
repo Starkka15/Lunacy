@@ -36,6 +36,8 @@ object SystemDefaults {
      */
     fun applyLanguage(context: Context, locale: org.json.JSONObject?) {
         val lang = locale?.optString("languageCode").orEmpty()
+        // LocaleList is Android 7+; the permission is only held in WebDroid x86's Android 15 ROM.
+        if (android.os.Build.VERSION.SDK_INT < 24) return
         if (lang.isEmpty() || context.checkCallingOrSelfPermission("android.permission.CHANGE_CONFIGURATION") != PackageManager.PERMISSION_GRANTED) return
         val country = locale?.optString("countryCode").orEmpty().uppercase()
         val wanted = java.util.Locale(lang, country)

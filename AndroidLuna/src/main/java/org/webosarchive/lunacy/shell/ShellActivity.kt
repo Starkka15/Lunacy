@@ -1409,7 +1409,7 @@ class ShellActivity : Activity(), WindowHost {
             override fun rescan() = appsChanged()
             override fun restartDevice(): Boolean = try {
                 val power = getSystemService(POWER_SERVICE) as android.os.PowerManager
-                if (checkSelfPermission(android.Manifest.permission.REBOOT) != android.content.pm.PackageManager.PERMISSION_GRANTED) false
+                if (checkCallingOrSelfPermission(android.Manifest.permission.REBOOT) != android.content.pm.PackageManager.PERMISSION_GRANTED) false
                 else { shellHandler.postDelayed({ runCatching { power.reboot(null) } }, 500); true }
             } catch (e: Exception) { false }
             override fun resolve(webosPath: String) = java.io.File(webos.mapPaths(webosPath))
