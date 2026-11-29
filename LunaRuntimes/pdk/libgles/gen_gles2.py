@@ -144,8 +144,18 @@ def gen_client(protos):
         if k == 'custom':
             continue
         sig = ', '.join(f'{t} {n}' for t, n in ps) or 'void'
-        print(f'GL_APICALL {ret} GL_APIENTRY {name}({sig}) {{')
+        # The body is impl_<name>; the exported function (below) takes the stream's lock first.
+        print(f'static {ret} impl_{name}({sig}) {{')
         print(f'    trace("{name}");')
+        # Each thread's bindings (client2_prelude.c, "threads").
+        if name == 'glActiveTexture':
+            print('    if (texture >= GL_TEXTURE0 && texture < GL_TEXTURE0 + UNITS) server_unit = (int)(texture - GL_TEXTURE0);')
+        if name == 'glBindTexture':
+            print('    if (target == GL_TEXTURE_2D) bound_texture[server_unit][0] = texture; else if (target == GL_TEXTURE_CUBE_MAP) bound_texture[server_unit][1] = texture;')
+        if name == 'glBindFramebuffer':
+            print('    bound_framebuffer = framebuffer;')
+        if name == 'glBindRenderbuffer':
+            print('    bound_renderbuffer = renderbuffer;')
         # A negative size or offset is GL_INVALID_VALUE and nothing else, as a driver answers
         # (Cut the Rope HD asks glBufferData for -64 bytes, then draws -6 indices, as a level starts).
         if name == 'glBufferData':
@@ -215,6 +225,31 @@ def gen_client(protos):
         if name == 'glUseProgram':
             print('    current_program = program;')
         print('}')
+    # Another thread's context (client2_prelude.c, "threads"): the bindings it last left, set
+    # again on the shell's one context before its next command.
+    print('''
+static void restore_thread(const struct thread_state *t)
+{
+    for (int u = 0; u < UNITS; u++) {
+        if (bound_texture[u][0] != t->texture[u][0]) { impl_glActiveTexture(GL_TEXTURE0 + u); impl_glBindTexture(GL_TEXTURE_2D, t->texture[u][0]); }
+        if (bound_texture[u][1] != t->texture[u][1]) { impl_glActiveTexture(GL_TEXTURE0 + u); impl_glBindTexture(GL_TEXTURE_CUBE_MAP, t->texture[u][1]); }
+    }
+    if (server_unit != t->unit) impl_glActiveTexture(GL_TEXTURE0 + t->unit);
+    if (array_buffer != t->array_buffer) impl_glBindBuffer(GL_ARRAY_BUFFER, t->array_buffer);
+    if (element_buffer != t->element_buffer) impl_glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, t->element_buffer);
+    if (unpack_alignment != t->unpack_alignment) impl_glPixelStorei(GL_UNPACK_ALIGNMENT, t->unpack_alignment);
+    if (current_program != t->program) impl_glUseProgram(t->program);
+    if (bound_framebuffer != t->framebuffer) impl_glBindFramebuffer(GL_FRAMEBUFFER, t->framebuffer);
+    if (bound_renderbuffer != t->renderbuffer) impl_glBindRenderbuffer(GL_RENDERBUFFER, t->renderbuffer);
+}
+''')
+    for ret, name, ps, ext in protos:
+        sig = ', '.join(f'{t} {n}' for t, n in ps) or 'void'
+        args = ', '.join(n for _, n in ps)
+        if ret == 'void':
+            print(f'GL_APICALL {ret} GL_APIENTRY {name}({sig}) {{ gl_enter(); impl_{name}({args}); gl_leave(); }}')
+        else:
+            print(f'GL_APICALL {ret} GL_APIENTRY {name}({sig}) {{ gl_enter(); {ret} r_ = impl_{name}({args}); gl_leave(); return r_; }}')
 
 
 def gen_server(protos):
@@ -282,6 +317,13 @@ def gen_server(protos):
             print('    apply_attribs();')
         if name == 'glBindBuffer':
             print('    if (target == GL_ELEMENT_ARRAY_BUFFER) element_bound = buffer; if (target == GL_ARRAY_BUFFER) array_bound = buffer;')
+        # Formats and wraps the TouchPad's driver took (gl_server.c, tex_format).
+        if name == 'glTexImage2D':
+            print('    tex_format(&internalformat, format);')
+        if name in ('glTexParameteri', 'glTexParameterx'):
+            print('    param = tex_wrap(pname, (GLint)param);')
+        if name == 'glTexParameterf':
+            print('    param = (GLfloat)tex_wrap(pname, (GLint)param);')
         if name == 'glTexImage2D':
             print('    if (pixels_p) { pixels_p = upload("glTexImage2D", width, height, &internalformat, &format, type, pixels_p); if (pixels_p == (const void *)-1) break; }')
         if name == 'glTexSubImage2D':

@@ -61,6 +61,29 @@ static void *gl_sym(const char *name)
 	return f ? f : dlsym(RTLD_DEFAULT, name);
 }
 
+/* The GL mode's context, made through EGL as Palm's SDL made it: display, config, window
+   surface, context, current. Lunacy's libEGL answers with SDL's one context and surface
+   (libegl/egl.c); the calls are looked up in the process's global scope, so a program that
+   defines them catches them as it caught Palm's - apkenv's EGL shim keeps the context to make
+   its loading thread a shared one from. A program without libEGL loaded has none to make. */
+static void egl_context(void)
+{
+	void *(*get_display)(void *) = (void *(*)(void *))dlsym(RTLD_DEFAULT, "eglGetDisplay");
+	unsigned (*initialize)(void *, int *, int *) = (unsigned (*)(void *, int *, int *))dlsym(RTLD_DEFAULT, "eglInitialize");
+	unsigned (*choose)(void *, const int *, void **, int, int *) = (unsigned (*)(void *, const int *, void **, int, int *))dlsym(RTLD_DEFAULT, "eglChooseConfig");
+	void *(*window)(void *, void *, void *, const int *) = (void *(*)(void *, void *, void *, const int *))dlsym(RTLD_DEFAULT, "eglCreateWindowSurface");
+	void *(*context)(void *, void *, void *, const int *) = (void *(*)(void *, void *, void *, const int *))dlsym(RTLD_DEFAULT, "eglCreateContext");
+	unsigned (*make_current)(void *, void *, void *, void *) = (unsigned (*)(void *, void *, void *, void *))dlsym(RTLD_DEFAULT, "eglMakeCurrent");
+	if (!get_display || !initialize || !choose || !window || !context || !make_current) return;
+	const int config_attrs[] = { 0x3040 /* EGL_RENDERABLE_TYPE */, LUNACY_gl_major == 2 ? 0x4 : 0x1, 0x3038 };
+	const int context_attrs[] = { 0x3098 /* EGL_CONTEXT_CLIENT_VERSION */, LUNACY_gl_major, 0x3038 };
+	void *d = get_display(NULL), *config = NULL; int n = 0;
+	if (!d || !initialize(d, NULL, NULL) || !choose(d, config_attrs, &config, 1, &n) || n < 1) return;
+	void *s = window(d, config, NULL, NULL);
+	void *c = context(d, config, NULL, context_attrs);
+	if (s && c) make_current(d, s, s, c);
+}
+
 /* ---- the socket ---- */
 
 /** Connects to the shell's abstract Unix socket and sends the one-byte hello. -1 if it can't. */
@@ -274,6 +297,7 @@ SDL_Surface *LUNACY_SetVideoMode(_THIS, SDL_Surface *current, int width, int hei
 		LUNACY_Send(this->hidden->sock, LPDK_VIDEO_MODE, 1, mode, sizeof mode);
 		/* libGLES_CM's default viewport and scissor are the screen, as on a device. */
 		{ void (*gl_mode)(int, int) = (void (*)(int, int))gl_sym("lunacy_gl_mode"); if (gl_mode) gl_mode(width, height); }
+		egl_context();
 		return current;
 	}
 	if (!path || !*path) { SDL_SetError("LUNACY_PDK_FB is not set"); return NULL; }

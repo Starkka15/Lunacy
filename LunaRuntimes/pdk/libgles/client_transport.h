@@ -17,7 +17,37 @@
 extern int LUNACY_Connect(const char *hello);
 extern int LUNACY_Send(int sock, uint32_t type, uint32_t a, const void *payload, uint32_t len);
 
-static int gl_sock = -2;     /* -2: not tried yet; -1: no shell (LUNACY_PDK_NOSHELL), calls go nowhere */
+/* The stream's lock, each prelude's (client_prelude.c, "threads"): taken by every GL call, and
+   by the swap the SDL driver makes outside them. */
+static void gl_enter(void);
+static void gl_leave(void);
+
+/*
+ * Threads by the kernel's thread id, and a lock of the stream's own on it. Nothing here may
+ * read the thread register: apkenv's ports run their game on bionic, whose threads set the
+ * ARM thread register to bionic's own block, so in them glibc's __thread variables,
+ * pthread_self() and a recursive mutex's owner all read another thread's - Cut the Rope HD's
+ * drawing thread and its texture thread came out as one thread, both inside the lock at once
+ * (2026-11-28). gettid and sched_yield never fail, so errno (itself a __thread) isn't touched.
+ */
+#include <sched.h>
+#include <sys/syscall.h>
+static long gl_tid(void) { return syscall(SYS_gettid); }
+static volatile long lock_owner;
+static int lock_depth;
+static void stream_lock(void)
+{
+	long tid = gl_tid();
+	if (lock_owner == tid) { lock_depth++; return; }
+	while (!__sync_bool_compare_and_swap(&lock_owner, 0, tid)) sched_yield();
+	lock_depth = 1;
+}
+static void stream_unlock(void)
+{
+	if (--lock_depth == 0) __sync_lock_release(&lock_owner);
+}
+
+static int gl_sock = -2;    /* -2: not tried yet; -1: no shell (LUNACY_PDK_NOSHELL), calls go nowhere */
 static int swaps_in_flight;
 static int sock(void)
 {
@@ -42,6 +72,7 @@ static int read_msg(uint32_t want, uint8_t **out, uint32_t *len)
 static uint8_t *batch;
 static size_t batch_len;
 static int tracing = -1;
+static int trace_other_thread;   /* the thread holding the lock isn't the first (client_prelude.c) */
 
 static GLenum gl_error = GL_NO_ERROR;
 /* The names glGen* and glCreate* hand out. Textures and buffers go to the driver as they are,
@@ -59,11 +90,26 @@ static GLuint array_buffer, element_buffer;
 
 static void trace(const char *name)
 {
-	if (tracing < 0) tracing = getenv("LUNACY_GL_TRACE") != NULL;
-	if (tracing) fprintf(stderr, "[gl] %s\n", name);
+	/* LUNACY_GL_TRACE=other: only the calls of threads after the first (client_prelude.c, "threads"). */
+	if (tracing < 0) { const char *t = getenv("LUNACY_GL_TRACE"); tracing = !t ? 0 : strcmp(t, "other") == 0 ? 2 : 1; }
+	if (tracing == 1 || (tracing == 2 && trace_other_thread)) fprintf(stderr, "[gl%c] %s\n", trace_other_thread ? 'B' : 'A', name);
 }
 
-static void gen(GLsizei n, GLuint *out) { while (n-- > 0) *out++ = next_name++; }
+/* Development: LUNACY_GL_TEXLOG, texture uploads with their arguments (gen_gles1.py). */
+static __attribute__((unused)) int texlog(void)
+{
+	static int on = -1;
+	if (on < 0) on = getenv("LUNACY_GL_TEXLOG") != NULL;
+	return on;
+}
+
+static void gen(GLsizei n, GLuint *out)
+{
+	while (n-- > 0) {
+		if (texlog()) fprintf(stderr, "[gltex%c] gen %#x\n", trace_other_thread ? 'B' : 'A', next_name);
+		*out++ = next_name++;
+	}
+}
 
 /* ---- the batch ---- */
 
@@ -204,12 +250,15 @@ void lunacy_gl_mode(int w, int h)
    waits only while two swaps are unanswered - the shell drawing one, the app the next. */
 int lunacy_gl_swap(void)
 {
+	gl_enter();
 	uint8_t *w = begin(SWAP_OP, 0);
 	if (w) end(w);
 	lunacy_gl_flush();
-	if (sock() < 0) return 1;
-	swaps_in_flight++;
-	while (swaps_in_flight > 1) if (read_msg(LPDK_GL_ACK, NULL, NULL) < 0) { swaps_in_flight = 0; break; }
+	if (sock() >= 0) {
+		swaps_in_flight++;
+		while (swaps_in_flight > 1) if (read_msg(LPDK_GL_ACK, NULL, NULL) < 0) { swaps_in_flight = 0; break; }
+	}
+	gl_leave();
 	return 1;
 }
 

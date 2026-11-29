@@ -25,8 +25,9 @@
  *
  * Where the answer is the device's own (the vendor, its extension list) Lunacy gives its
  * own instead, as its libGLES_CM's glGetString does: "Lunacy", and only the EGL extensions
- * it implements, which is none. Making another context or surface fails with
- * EGL_BAD_ALLOC: the shell shows the one stream SDL opened.
+ * it implements, which is none. SDL's context and window surface are the ones the shell
+ * shows; a context shared with SDL's, with a pbuffer, is another thread's view of the same
+ * stream (eglCreateContext, below). Pixmaps fail with EGL_BAD_ALLOC.
  */
 #define _GNU_SOURCE
 #include <stdio.h>
@@ -72,18 +73,45 @@ typedef void *EGLNativeDisplayType, *EGLNativeWindowType, *EGLNativePixmapType;
 #define THE_SURFACE     ((EGLSurface)1)
 #define THE_CONFIG      ((EGLConfig)5)
 
-static __thread EGLint last_error = EGL_SUCCESS;
-static EGLBoolean fail(EGLint e) { last_error = e; return EGL_FALSE; }
-static EGLBoolean ok(void) { last_error = EGL_SUCCESS; return EGL_TRUE; }
+/* Per thread, by the kernel's thread id: apkenv's ports call here from bionic threads, whose
+   thread register is bionic's, so glibc's __thread isn't theirs (libgles/client_transport.h). */
+#include <sys/syscall.h>
+#include <unistd.h>
+#define THREADS 32
+static struct { long tid; EGLint error; EGLContext context; EGLSurface surface; } threads[THREADS];
+static int thread_count;
+static int thread_slot(void)
+{
+	long tid = syscall(SYS_gettid);
+	for (int i = 0; i < thread_count; i++) if (threads[i].tid == tid) return i;
+	int i = thread_count < THREADS ? __sync_fetch_and_add(&thread_count, 1) : THREADS - 1;
+	if (i >= THREADS) i = THREADS - 1;
+	threads[i].tid = tid; threads[i].error = 0x3000; threads[i].context = NULL; threads[i].surface = NULL;
+	return i;
+}
+static EGLBoolean fail(EGLint e) { threads[thread_slot()].error = e; return EGL_FALSE; }
+static EGLBoolean ok(void) { threads[thread_slot()].error = 0x3000; return EGL_TRUE; }
 
 /* SDL is in the process (a PDK app links it); looked up rather than linked, so the library
    loads in any order. SDL_Surface's flags and size are its first fields after the format. */
+/* The global scope first; then Lunacy's SDL by name, already loaded (RTLD_NOLOAD): a program
+   that loads its engine with dlopen and RTLD_LOCAL (Half-Life's xash3d) keeps SDL out of the
+   global scope, and its renderer reaches EGL through a private dlopen of libGLES_CM. */
+static void *sdl_sym(const char *name)
+{
+	void *f = dlsym(RTLD_DEFAULT, name);
+	if (!f) {
+		void *h = dlopen("libSDL-1.2.so.0", RTLD_LAZY | RTLD_NOLOAD);
+		if (h) { f = dlsym(h, name); dlclose(h); }
+	}
+	return f;
+}
 typedef struct { uint32_t flags; void *format; int w, h; } sdl_surface_head;
 #define SDL_OPENGL 0x00000002
 static sdl_surface_head *gl_screen(void)
 {
 	static sdl_surface_head *(*get)(void);
-	if (!get) *(void **)&get = dlsym(RTLD_DEFAULT, "SDL_GetVideoSurface");
+	if (!get) *(void **)&get = sdl_sym("SDL_GetVideoSurface");
 	sdl_surface_head *s = get ? get() : NULL;
 	return s && (s->flags & SDL_OPENGL) ? s : NULL;
 }
@@ -94,13 +122,13 @@ static sdl_surface_head *gl_screen(void)
 static int gles_major(void)
 {
 	static int *major;
-	if (!major) major = (int *)dlsym(RTLD_DEFAULT, "LUNACY_gl_major");
+	if (!major) major = (int *)sdl_sym("LUNACY_gl_major");
 	return major && *major == 2 ? 2 : 1;
 }
 
 static int valid_display(EGLDisplay d) { return d == DEFAULT_DISPLAY || d == CURRENT_DISPLAY; }
 
-EGLint eglGetError(void) { EGLint e = last_error; last_error = EGL_SUCCESS; return e; }
+EGLint eglGetError(void) { int i = thread_slot(); EGLint e = threads[i].error; threads[i].error = EGL_SUCCESS; return e; }
 
 EGLDisplay eglGetDisplay(EGLNativeDisplayType id) { (void)id; ok(); return DEFAULT_DISPLAY; }
 
@@ -128,11 +156,22 @@ const char *eglQueryString(EGLDisplay d, EGLint name)
 }
 
 EGLDisplay eglGetCurrentDisplay(void) { ok(); return gl_screen() ? CURRENT_DISPLAY : NULL; }
-EGLContext eglGetCurrentContext(void) { ok(); return gl_screen() ? THE_CONTEXT : NULL; }
+/* The background contexts and pbuffers (below): handles of their own ranges. */
+#define BACKGROUND(c) ((uintptr_t)(c) >= 0x100 && (uintptr_t)(c) < 0x200)
+#define PBUFFER(s) ((uintptr_t)(s) >= 0x200 && (uintptr_t)(s) < 0x300)
+static int backgrounds, pbuffers;
+
+EGLContext eglGetCurrentContext(void)
+{
+	int i = thread_slot(); ok();
+	if (threads[i].context) return threads[i].context;
+	return gl_screen() ? THE_CONTEXT : NULL;
+}
 EGLSurface eglGetCurrentSurface(EGLint which)
 {
 	if (which != EGL_DRAW && which != EGL_READ) { fail(EGL_BAD_PARAMETER); return NULL; }
-	ok();
+	int i = thread_slot(); ok();
+	if (threads[i].context) return threads[i].surface;
 	return gl_screen() ? THE_SURFACE : NULL;
 }
 
@@ -143,6 +182,10 @@ EGLBoolean eglQuerySurface(EGLDisplay d, EGLSurface s, EGLint attr, EGLint *valu
 {
 	sdl_surface_head *screen = gl_screen();
 	if (!valid_display(d)) return fail(EGL_BAD_DISPLAY);
+	if (PBUFFER(s)) {
+		switch (attr) { case EGL_WIDTH: case EGL_HEIGHT: *value = 1; return ok(); case EGL_CONFIG_ID: *value = 5; return ok(); }
+		return fail(EGL_BAD_ATTRIBUTE);
+	}
 	if (s != THE_SURFACE || !screen) return fail(EGL_BAD_SURFACE);
 	switch (attr) {
 	case EGL_WIDTH: *value = screen->w; return ok();
@@ -155,7 +198,7 @@ EGLBoolean eglQuerySurface(EGLDisplay d, EGLSurface s, EGLint attr, EGLint *valu
 EGLBoolean eglQueryContext(EGLDisplay d, EGLContext c, EGLint attr, EGLint *value)
 {
 	if (!valid_display(d)) return fail(EGL_BAD_DISPLAY);
-	if (c != THE_CONTEXT || !gl_screen()) return fail(EGL_BAD_CONTEXT);
+	if (!BACKGROUND(c) && (c != THE_CONTEXT || !gl_screen())) return fail(EGL_BAD_CONTEXT);
 	switch (attr) {
 	case EGL_CONTEXT_CLIENT_VERSION: *value = gles_major(); return ok();
 	case EGL_CONFIG_ID: *value = 5; return ok();
@@ -190,68 +233,92 @@ EGLBoolean eglGetConfigAttrib(EGLDisplay d, EGLConfig c, EGLint attr, EGLint *va
 	case 0x3021: case 0x3022: case 0x3023: case 0x3024: *value = 8; return ok();   /* alpha, blue, green, red */
 	case 0x3025: *value = 16; return ok();                         /* EGL_DEPTH_SIZE */
 	case 0x3026: *value = 8; return ok();                          /* EGL_STENCIL_SIZE */
-	case 0x3033: *value = 0x4; return ok();                        /* EGL_SURFACE_TYPE: window */
+	case 0x3033: *value = 0x5; return ok();                        /* EGL_SURFACE_TYPE: window, pbuffer */
 	case 0x3040: *value = gles_major() == 2 ? 0x4 : 0x1; return ok();   /* EGL_RENDERABLE_TYPE */
 	}
 	*value = 0;
 	return ok();
 }
 
+/*
+ * SDL's one context and window surface, which Lunacy's SDL asks for through these as Palm's
+ * did (sdl-lunacy/SDL_lunacyvideo.c); and a context shared with it, current on a thread with
+ * a pbuffer, as the TouchPad's driver gave apkenv for a port's loading thread. apkenv catches
+ * SDL's eglCreateContext (its EGL shim) and makes the shared one from it; with none, it queued
+ * the loading thread's texture calls and replayed them on the drawing thread a frame at a time,
+ * and a frame drawn between a texture's bind and its upload put the image into whatever the
+ * frame left bound (Cut the Rope HD's menu icons and level backgrounds white, the Slate,
+ * 2026-11-28). A shared context's calls go into the same stream as SDL's; the GL client keeps
+ * each thread's bindings apart, so they act as another context's (libgles, "threads").
+ */
 EGLContext eglCreateContext(EGLDisplay d, EGLConfig c, EGLContext share, const EGLint *attrs)
 {
-	(void)c; (void)share; (void)attrs;
+	(void)c; (void)attrs;
 	if (!valid_display(d)) { fail(EGL_BAD_DISPLAY); return NULL; }
-	fail(EGL_BAD_ALLOC);
-	return NULL;
+	if (!share) { ok(); return THE_CONTEXT; }
+	if (share != THE_CONTEXT && !BACKGROUND(share)) { fail(EGL_BAD_CONTEXT); return NULL; }
+	if (backgrounds >= 0x100) { fail(EGL_BAD_ALLOC); return NULL; }
+	ok();
+	return (EGLContext)(uintptr_t)(0x100 + __sync_fetch_and_add(&backgrounds, 1));
 }
 EGLSurface eglCreateWindowSurface(EGLDisplay d, EGLConfig c, EGLNativeWindowType w, const EGLint *attrs)
 {
 	(void)c; (void)w; (void)attrs;
 	if (!valid_display(d)) { fail(EGL_BAD_DISPLAY); return NULL; }
-	fail(EGL_BAD_ALLOC);
-	return NULL;
+	ok();
+	return THE_SURFACE;
 }
 EGLSurface eglCreatePbufferSurface(EGLDisplay d, EGLConfig c, const EGLint *attrs)
 {
-	return eglCreateWindowSurface(d, c, NULL, attrs);
+	(void)c; (void)attrs;
+	if (!valid_display(d)) { fail(EGL_BAD_DISPLAY); return NULL; }
+	if (pbuffers >= 0x100) { fail(EGL_BAD_ALLOC); return NULL; }
+	ok();
+	return (EGLSurface)(uintptr_t)(0x200 + __sync_fetch_and_add(&pbuffers, 1));
 }
 EGLSurface eglCreatePixmapSurface(EGLDisplay d, EGLConfig c, EGLNativePixmapType p, const EGLint *attrs)
 {
-	(void)p;
-	return eglCreateWindowSurface(d, c, NULL, attrs);
+	(void)c; (void)p; (void)attrs;
+	if (!valid_display(d)) { fail(EGL_BAD_DISPLAY); return NULL; }
+	fail(EGL_BAD_ALLOC);
+	return NULL;
 }
 EGLSurface eglCreatePbufferFromClientBuffer(EGLDisplay d, EGLenum t, EGLClientBuffer b, EGLConfig c, const EGLint *attrs)
 {
 	(void)t; (void)b;
-	return eglCreateWindowSurface(d, c, NULL, attrs);
+	return eglCreatePixmapSurface(d, c, NULL, attrs);
 }
+/* SDL's context and surface last as long as the app; destroying them does nothing. */
 EGLBoolean eglDestroyContext(EGLDisplay d, EGLContext c)
 {
 	if (!valid_display(d)) return fail(EGL_BAD_DISPLAY);
-	return c == THE_CONTEXT ? fail(EGL_BAD_ACCESS) : fail(EGL_BAD_CONTEXT);
+	return c == THE_CONTEXT || BACKGROUND(c) ? ok() : fail(EGL_BAD_CONTEXT);
 }
 EGLBoolean eglDestroySurface(EGLDisplay d, EGLSurface s)
 {
 	if (!valid_display(d)) return fail(EGL_BAD_DISPLAY);
-	return s == THE_SURFACE ? fail(EGL_BAD_ACCESS) : fail(EGL_BAD_SURFACE);
+	return s == THE_SURFACE || PBUFFER(s) ? ok() : fail(EGL_BAD_SURFACE);
 }
 
-/* Making SDL's context current again is what it already is; releasing it, or binding
-   anything else, isn't something the one stream can do. */
+/* What's current is kept per thread, for eglGetCurrentContext; the stream is the same one. */
 EGLBoolean eglMakeCurrent(EGLDisplay d, EGLSurface draw, EGLSurface read, EGLContext c)
 {
 	if (!valid_display(d)) return fail(EGL_BAD_DISPLAY);
-	if (c == THE_CONTEXT && draw == THE_SURFACE && read == THE_SURFACE && gl_screen()) return ok();
-	if (c != THE_CONTEXT && c != NULL) return fail(EGL_BAD_CONTEXT);
-	return fail(EGL_BAD_MATCH);
+	int i = thread_slot();
+	if (!c) { threads[i].context = NULL; threads[i].surface = NULL; return ok(); }
+	if (c != THE_CONTEXT && !BACKGROUND(c)) return fail(EGL_BAD_CONTEXT);
+	if ((draw != THE_SURFACE && !PBUFFER(draw)) || (read != THE_SURFACE && !PBUFFER(read))) return fail(EGL_BAD_SURFACE);
+	threads[i].context = c; threads[i].surface = draw;
+	return ok();
 }
 
 EGLBoolean eglSwapBuffers(EGLDisplay d, EGLSurface s)
 {
 	static void (*swap)(void);
 	if (!valid_display(d)) return fail(EGL_BAD_DISPLAY);
+	if (PBUFFER(s)) return ok();
 	if (s != THE_SURFACE || !gl_screen()) return fail(EGL_BAD_SURFACE);
-	if (!swap) *(void **)&swap = dlsym(RTLD_DEFAULT, "SDL_GL_SwapBuffers");
+	if (!swap) *(void **)&swap = sdl_sym("SDL_GL_SwapBuffers");
 	if (swap) swap();
 	return ok();
 }

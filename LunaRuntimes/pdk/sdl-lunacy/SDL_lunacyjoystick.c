@@ -15,7 +15,12 @@
 #include "../SDL_sysjoystick.h"
 #include "../SDL_joystick_c.h"
 
-int LUNACY_accel[3];   /* written by the event reader (SDL_lunacyevents.c) */
+/* Written by the event reader (SDL_lunacyevents.c). Until a reading comes, and for good on a
+   device with no accelerometer (a desktop, a VM, a tablet whose sensor Android doesn't drive),
+   the device lies flat and still, face up: 1 g into the screen. All zero - no gravity at all -
+   tilt games read a steady tilt: Need for Speed Hot Pursuit steered hard right on the Slate
+   (2026-11-28). */
+int LUNACY_accel[3] = { 0, 0, -32768 };
 int LUNACY_accel_count;   /* readings so far, so libpdl can tell a new one */
 
 int SDL_SYS_JoystickInit(void) { return 1; }

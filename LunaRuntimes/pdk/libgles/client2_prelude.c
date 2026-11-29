@@ -34,6 +34,53 @@ static struct attrib attribs[ATTRIBS];
 #define KNOWN 0x10000u
 static uint32_t *program_attribs; static GLuint program_attribs_n;
 static GLuint current_program;
+
+/* ---- threads ----
+ * As in libGLES_CM (client_prelude.c, "threads"): every call holds the stream's lock, and each
+ * thread - a shared context of its own on the TouchPad, as apkenv makes for a port's loading
+ * thread (libegl/egl.c) - keeps its bindings, put back on the shell's one context when it
+ * sends after another thread: the textures on each unit (2D and cube map), the active unit,
+ * the buffers, the unpack alignment, the program, the framebuffer and renderbuffer. The
+ * vertex attribute arrays stay one set: a loading thread uploads, it doesn't draw. */
+#define UNITS 8
+static int server_unit;
+static GLuint bound_texture[UNITS][2], bound_framebuffer, bound_renderbuffer;
+struct thread_state { long tid; int unit; GLuint texture[UNITS][2]; GLuint array_buffer, element_buffer; GLint unpack_alignment;
+	GLuint program, framebuffer, renderbuffer; };
+#define THREADS 16
+static struct thread_state threads[THREADS];
+static int thread_count;
+static struct thread_state *current_thread;
+static long stream_owner;
+static void restore_thread(const struct thread_state *t);   /* generated, after the functions it calls */
+static void save_thread(struct thread_state *t)
+{
+	t->unit = server_unit; memcpy(t->texture, bound_texture, sizeof t->texture);
+	t->array_buffer = array_buffer; t->element_buffer = element_buffer; t->unpack_alignment = unpack_alignment;
+	t->program = current_program; t->framebuffer = bound_framebuffer; t->renderbuffer = bound_renderbuffer;
+}
+static void gl_enter(void)
+{
+	stream_lock();
+	if (lock_depth > 1) return;
+	long tid = gl_tid();
+	struct thread_state *t = NULL;
+	for (int i = 0; i < thread_count; i++) if (threads[i].tid == tid) { t = &threads[i]; break; }
+	if (!t) {
+		t = &threads[thread_count < THREADS ? thread_count++ : THREADS - 1];
+		memset(t, 0, sizeof *t); t->tid = tid; t->unpack_alignment = 4;
+		if (!stream_owner) save_thread(t);   /* the first thread: the state so far is its */
+	}
+	current_thread = t;
+	trace_other_thread = t != &threads[0];
+	if (stream_owner && stream_owner != tid) restore_thread(t);
+	stream_owner = tid;
+}
+static void gl_leave(void)
+{
+	if (lock_depth == 1) save_thread(current_thread);
+	stream_unlock();
+}
 static void learn_attribs(GLuint program)
 {
 	if (!program) return;
@@ -126,9 +173,9 @@ static void done(struct answer *a) { free(a->p); a->p = NULL; }
 
 /* ---- the calls written by hand ---- */
 
-GL_APICALL GLenum GL_APIENTRY glGetError(void) { GLenum e = gl_error; gl_error = GL_NO_ERROR; return e; }
+static GLenum impl_glGetError(void) { GLenum e = gl_error; gl_error = GL_NO_ERROR; return e; }
 
-GL_APICALL const GLubyte *GL_APIENTRY glGetString(GLenum name)
+static const GLubyte * impl_glGetString(GLenum name)
 {
 	static char vendor[] = "Lunacy", renderer[] = "Lunacy GLES 2 stream", version[] = "OpenGL ES 2.0",
 		glsl[] = "OpenGL ES GLSL ES 1.00",
@@ -141,13 +188,13 @@ GL_APICALL const GLubyte *GL_APIENTRY glGetString(GLenum name)
 	}
 }
 
-GL_APICALL void GL_APIENTRY glGenTextures(GLsizei n, GLuint *names) { gen(n, names); }
-GL_APICALL void GL_APIENTRY glGenBuffers(GLsizei n, GLuint *names) { gen(n, names); }
-GL_APICALL void GL_APIENTRY glGenFramebuffers(GLsizei n, GLuint *names) { gen(n, names); }
-GL_APICALL void GL_APIENTRY glGenRenderbuffers(GLsizei n, GLuint *names) { gen(n, names); }
+static void impl_glGenTextures(GLsizei n, GLuint *names) { gen(n, names); }
+static void impl_glGenBuffers(GLsizei n, GLuint *names) { gen(n, names); }
+static void impl_glGenFramebuffers(GLsizei n, GLuint *names) { gen(n, names); }
+static void impl_glGenRenderbuffers(GLsizei n, GLuint *names) { gen(n, names); }
 
 /* Shaders and programs: named here; the shell creates the real one and maps the name. */
-GL_APICALL GLuint GL_APIENTRY glCreateShader(GLenum type)
+static GLuint impl_glCreateShader(GLenum type)
 {
 	GLuint name = next_name++;
 	uint8_t *w = begin(OP_glCreateShader, 8);
@@ -155,7 +202,7 @@ GL_APICALL GLuint GL_APIENTRY glCreateShader(GLenum type)
 	w = put_u32(w, type); w = put_u32(w, name); end(w);
 	return name;
 }
-GL_APICALL GLuint GL_APIENTRY glCreateProgram(void)
+static GLuint impl_glCreateProgram(void)
 {
 	GLuint name = next_name++;
 	uint8_t *w = begin(OP_glCreateProgram, 4);
@@ -165,7 +212,7 @@ GL_APICALL GLuint GL_APIENTRY glCreateProgram(void)
 }
 
 /* The source as one string: the pieces joined, each by its length or to its end. */
-GL_APICALL void GL_APIENTRY glShaderSource(GLuint shader, GLsizei count, const char **string, const GLint *length)
+static void impl_glShaderSource(GLuint shader, GLsizei count, const char **string, const GLint *length)
 {
 	size_t total = 0;
 	for (GLsizei i = 0; i < count; i++) if (string[i]) total += length && length[i] >= 0 ? (size_t)length[i] : strlen(string[i]);
@@ -184,12 +231,12 @@ GL_APICALL void GL_APIENTRY glShaderSource(GLuint shader, GLsizei count, const c
 }
 
 /* No GPU of the TouchPad's shader binaries runs here: refused, as a driver without the format would. */
-GL_APICALL void GL_APIENTRY glShaderBinary(GLsizei n, const GLuint *shaders, GLenum binaryformat, const void *binary, GLsizei length)
+static void impl_glShaderBinary(GLsizei n, const GLuint *shaders, GLenum binaryformat, const void *binary, GLsizei length)
 {
 	gl_error = GL_INVALID_ENUM;
 }
 
-GL_APICALL void GL_APIENTRY glVertexAttribPointer(GLuint index, GLint size, GLenum type, GLboolean normalized, GLsizei stride, const void *ptr)
+static void impl_glVertexAttribPointer(GLuint index, GLint size, GLenum type, GLboolean normalized, GLsizei stride, const void *ptr)
 {
 	trace("glVertexAttribPointer");
 	if (index < ATTRIBS) {
@@ -204,19 +251,19 @@ GL_APICALL void GL_APIENTRY glVertexAttribPointer(GLuint index, GLint size, GLen
 	end(w);
 }
 
-GL_APICALL void GL_APIENTRY glGetVertexAttribPointerv(GLuint index, GLenum pname, void **pointer)
+static void impl_glGetVertexAttribPointerv(GLuint index, GLenum pname, void **pointer)
 {
 	if (pointer) *pointer = index < ATTRIBS ? (void *)attribs[index].ptr : NULL;
 }
 
-GL_APICALL void GL_APIENTRY glReadPixels(GLint x, GLint y, GLsizei width, GLsizei height, GLenum format, GLenum type, void *pixels)
+static void impl_glReadPixels(GLint x, GLint y, GLsizei width, GLsizei height, GLenum format, GLenum type, void *pixels)
 {
 	trace("glReadPixels");
 	read_pixels(x, y, width, height, format, type, pixels);
 }
 
 /* The driver's names for the shaders would mean nothing to the app; none listed. */
-GL_APICALL void GL_APIENTRY glGetAttachedShaders(GLuint program, GLsizei maxcount, GLsizei *count, GLuint *shaders)
+static void impl_glGetAttachedShaders(GLuint program, GLsizei maxcount, GLsizei *count, GLuint *shaders)
 {
 	if (count) *count = 0;
 }

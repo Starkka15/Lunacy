@@ -81,7 +81,19 @@ STATE_HOOKS = {
     'glBindRenderbufferOES': 'bound_renderbuffer = renderbuffer;',
     'glDeleteFramebuffersOES': 'for (GLsizei i_ = 0; framebuffers && i_ < n; i_++) if (framebuffers[i_] == bound_framebuffer) bound_framebuffer = 0;',
     'glDeleteRenderbuffersOES': 'for (GLsizei i_ = 0; renderbuffers && i_ < n; i_++) if (renderbuffers[i_] == bound_renderbuffer) bound_renderbuffer = 0;',
-    'glMatrixMode': 'set_value(GL_MATRIX_MODE, (GLfloat)mode, 0, 0, 0);',
+    'glMatrixMode': 'set_value(GL_MATRIX_MODE, (GLfloat)mode, 0, 0, 0); matrix_mode_set(mode);',
+    # The matrix stacks, for GL_*_MATRIX (client_prelude.c, "matrices").
+    'glLoadIdentity': 'matrix_identity();', 'glPushMatrix': 'matrix_push();', 'glPopMatrix': 'matrix_pop();',
+    'glLoadMatrixf': 'matrix_load(m);', 'glMultMatrixf': 'matrix_mult(m);',
+    'glLoadMatrixx': 'matrix_loadx(m);', 'glMultMatrixx': 'matrix_multx(m);',
+    'glLoadMatrixxOES': 'matrix_loadx(m);', 'glMultMatrixxOES': 'matrix_multx(m);',
+    'glTranslatef': 'matrix_translate(x, y, z);', 'glScalef': 'matrix_scale(x, y, z);', 'glRotatef': 'matrix_rotate(angle, x, y, z);',
+    'glTranslatex': 'matrix_translate(x / 65536.0f, y / 65536.0f, z / 65536.0f);', 'glScalex': 'matrix_scale(x / 65536.0f, y / 65536.0f, z / 65536.0f);', 'glRotatex': 'matrix_rotate(angle / 65536.0f, x / 65536.0f, y / 65536.0f, z / 65536.0f);',
+    'glTranslatexOES': 'matrix_translate(x / 65536.0f, y / 65536.0f, z / 65536.0f);', 'glScalexOES': 'matrix_scale(x / 65536.0f, y / 65536.0f, z / 65536.0f);', 'glRotatexOES': 'matrix_rotate(angle / 65536.0f, x / 65536.0f, y / 65536.0f, z / 65536.0f);',
+    'glOrthof': 'matrix_ortho(left, right, bottom, top, zNear, zFar);', 'glOrthofOES': 'matrix_ortho(left, right, bottom, top, zNear, zFar);',
+    'glFrustumf': 'matrix_frustum(left, right, bottom, top, zNear, zFar);', 'glFrustumfOES': 'matrix_frustum(left, right, bottom, top, zNear, zFar);',
+    'glOrthox': 'matrix_ortho(left / 65536.0f, right / 65536.0f, bottom / 65536.0f, top / 65536.0f, zNear / 65536.0f, zFar / 65536.0f);', 'glOrthoxOES': 'matrix_ortho(left / 65536.0f, right / 65536.0f, bottom / 65536.0f, top / 65536.0f, zNear / 65536.0f, zFar / 65536.0f);',
+    'glFrustumx': 'matrix_frustum(left / 65536.0f, right / 65536.0f, bottom / 65536.0f, top / 65536.0f, zNear / 65536.0f, zFar / 65536.0f);', 'glFrustumxOES': 'matrix_frustum(left / 65536.0f, right / 65536.0f, bottom / 65536.0f, top / 65536.0f, zNear / 65536.0f, zFar / 65536.0f);',
     'glBlendFunc': 'set_value(GL_BLEND_SRC, (GLfloat)sfactor, 0, 0, 0); set_value(GL_BLEND_DST, (GLfloat)dfactor, 0, 0, 0);',
     'glBlendEquationOES': 'set_value(0x8009, (GLfloat)mode, 0, 0, 0);',
     'glClearColor': 'set_value(GL_COLOR_CLEAR_VALUE, red, green, blue, alpha);',
@@ -116,9 +128,9 @@ STATE_HOOKS = {
     'glTexEnvx': '{ GLfloat f_[1] = { (GLfloat)param }; set_env(pname, f_, 1); }',
     'glTexEnvxOES': '{ GLfloat f_[1] = { (GLfloat)param }; set_env(pname, f_, 1); }',
     'glTexEnvfv': 'if (params) set_env(pname, params, 0);',
-    'glTexEnviv': 'if (params) { GLfloat f_[4]; for (int i_ = 0; i_ < (pname == GL_TEXTURE_ENV_COLOR ? 4 : 1); i_++) f_[i_] = (GLfloat)params[i_]; set_env(pname, f_, 0); }',
-    'glTexEnvxv': 'if (params) { GLfloat f_[4]; for (int i_ = 0; i_ < (pname == GL_TEXTURE_ENV_COLOR ? 4 : 1); i_++) f_[i_] = (GLfloat)params[i_]; set_env(pname, f_, 1); }',
-    'glTexEnvxvOES': 'if (params) { GLfloat f_[4]; for (int i_ = 0; i_ < (pname == GL_TEXTURE_ENV_COLOR ? 4 : 1); i_++) f_[i_] = (GLfloat)params[i_]; set_env(pname, f_, 1); }',
+    'glTexEnviv': 'if (params) { GLfloat f_[16]; for (int i_ = 0; i_ < (pname == GL_TEXTURE_ENV_COLOR ? 4 : 1); i_++) f_[i_] = (GLfloat)params[i_]; set_env(pname, f_, 0); }',
+    'glTexEnvxv': 'if (params) { GLfloat f_[16]; for (int i_ = 0; i_ < (pname == GL_TEXTURE_ENV_COLOR ? 4 : 1); i_++) f_[i_] = (GLfloat)params[i_]; set_env(pname, f_, 1); }',
+    'glTexEnvxvOES': 'if (params) { GLfloat f_[16]; for (int i_ = 0; i_ < (pname == GL_TEXTURE_ENV_COLOR ? 4 : 1); i_++) f_[i_] = (GLfloat)params[i_]; set_env(pname, f_, 1); }',
 }
 
 
@@ -225,7 +237,8 @@ def gen_client(protos, shared=frozenset()):
     print(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'client_prelude.c')).read())
     for op, (ret, name, ps, _) in enumerate(protos):
         sig = ', '.join(f'{t} {n}' for t, n in ps) or 'void'
-        print(f'{ret} {name}({sig}) {{')
+        # The body is impl_<name>; the exported function (below) takes the stream's lock first.
+        print(f'static {ret} impl_{name}({sig}) {{')
         kinds = classify(name, ps)
         # A function GLES 2 has too acts on the live context, as the device's one driver did:
         # with a GLES 2 context it is libGLESv2.so's (client_prelude.c, es2_forward).
@@ -234,6 +247,16 @@ def gen_client(protos, shared=frozenset()):
             print(f'    if (live_es2()) {{ static {ret} (*es2_)({sig}); if (!es2_) *(void **)&es2_ = es2_forward("{name}");')
             print(f'        if (es2_) {{ {"es2_(" + args + "); return;" if ret == "void" else "return es2_(" + args + ");"} }} }}')
         print(f'    trace("{name}");')
+        # Development: LUNACY_GL_TEXLOG logs each texture upload's arguments to stderr (the app's log).
+        if name in ('glTexImage2D', 'glTexSubImage2D', 'glCompressedTexImage2D', 'glCompressedTexSubImage2D', 'glCopyTexImage2D', 'glCopyTexSubImage2D'):
+            ints = [n for t, n in ps if not is_ptr(t)]
+            fmt = ' '.join(f'{n}=%#x' for n in ints)
+            print(f'    if (texlog()) fprintf(stderr, "[gltex] {name} {fmt} (texture %#x, %s thread)\\n", {", ".join("(unsigned)" + n for n in ints)}, bound_texture[server_unit], trace_other_thread ? "another" : "the first");')
+        if name in ('glBindTexture', 'glActiveTexture'):
+            ints = [n for t, n in ps if not is_ptr(t)]
+            print(f'    if (texlog()) fprintf(stderr, "[gltex%c] {name} {" ".join(n + "=%#x" for n in ints)}\\n", trace_other_thread ? \'B\' : \'A\', {", ".join("(unsigned)" + n for n in ints)});')
+        if name == 'glGetIntegerv':
+            print('    if (texlog() && pname == GL_TEXTURE_BINDING_2D) fprintf(stderr, "[gltex%c] glGetIntegerv(GL_TEXTURE_BINDING_2D) = %#x\\n", trace_other_thread ? \'B\' : \'A\', bound_texture[server_unit]);')
         # A negative size or offset is GL_INVALID_VALUE and nothing else, as a driver answers
         # (Cut the Rope HD asks glBufferData for -64 bytes, then draws -6 indices, as a level starts).
         if name == 'glBufferData':
@@ -298,6 +321,26 @@ def gen_client(protos, shared=frozenset()):
         if name in ('glFlush', 'glFinish'):
             print('    lunacy_gl_flush();')
         print('}')
+    # Another thread's context (client_prelude.c, "threads"): the bindings it last left, set
+    # again on the shell's one context before its next command.
+    print('''
+static void restore_thread(const struct thread_state *t)
+{
+    for (int u = 0; u < UNITS; u++)
+        if (bound_texture[u] != t->texture[u]) { impl_glActiveTexture(GL_TEXTURE0 + u); impl_glBindTexture(GL_TEXTURE_2D, t->texture[u]); }
+    if (server_unit != t->unit) impl_glActiveTexture(GL_TEXTURE0 + t->unit);
+    if (array_buffer != t->array_buffer) impl_glBindBuffer(GL_ARRAY_BUFFER, t->array_buffer);
+    if (element_buffer != t->element_buffer) impl_glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, t->element_buffer);
+    if (unpack_alignment != t->unpack_alignment) impl_glPixelStorei(GL_UNPACK_ALIGNMENT, t->unpack_alignment);
+}
+''')
+    for ret, name, ps, _ in protos:
+        sig = ', '.join(f'{t} {n}' for t, n in ps) or 'void'
+        args = ', '.join(n for _, n in ps)
+        if ret == 'void':
+            print(f'{ret} {name}({sig}) {{ gl_enter(); impl_{name}({args}); gl_leave(); }}')
+        else:
+            print(f'{ret} {name}({sig}) {{ gl_enter(); {ret} r_ = impl_{name}({args}); gl_leave(); return r_; }}')
 
 
 def local_body(name, ret, ps):
@@ -316,7 +359,7 @@ def local_body(name, ret, ps):
                 'case GL_NUM_COMPRESSED_TEXTURE_FORMATS: *params = 1; break; case GL_COMPRESSED_TEXTURE_FORMATS: *params = 0x8D64; break; case GL_ARRAY_BUFFER_BINDING: *params = (GLint)array_buffer; break; '
                 'case GL_ELEMENT_ARRAY_BUFFER_BINDING: *params = (GLint)element_buffer; break; case GL_UNPACK_ALIGNMENT: *params = unpack_alignment; break; case GL_MAX_MODELVIEW_STACK_DEPTH: *params = 16; break; '
                 'case GL_PACK_ALIGNMENT: *params = pack_alignment; break; case 0x8B9A: *params = GL_UNSIGNED_BYTE; break; case 0x8B9B: *params = GL_RGBA; break; case GL_MAX_PROJECTION_STACK_DEPTH: *params = 2; break; case GL_MAX_TEXTURE_STACK_DEPTH: *params = 2; break; case GL_MAX_CLIP_PLANES: *params = 6; break; '
-                'default: { GLfloat f_[4]; int c_, n_ = get_state(pname, f_, &c_); *params = 0; for (int i_ = 0; i_ < n_; i_++) params[i_] = c_ ? color_int(f_[i_]) : (GLint)f_[i_]; } }')
+                'default: { GLfloat f_[16]; int c_, n_ = get_state(pname, f_, &c_); *params = 0; for (int i_ = 0; i_ < n_; i_++) params[i_] = c_ ? color_int(f_[i_]) : (GLint)f_[i_]; } }')
     if name in ('glGetFloatv', 'glGetFixedv', 'glGetFixedvOES'):
         one = '65536' if 'Fixed' in name else '1.0f'
         sixty = '(64 << 16)' if 'Fixed' in name else '64.0f'
@@ -325,9 +368,9 @@ def local_body(name, ret, ps):
         scale = ' * 65536.0f' if 'Fixed' in name else ''
         return (f'    switch (pname) {{ case GL_ALIASED_POINT_SIZE_RANGE: case GL_ALIASED_LINE_WIDTH_RANGE: case GL_SMOOTH_POINT_SIZE_RANGE: case GL_SMOOTH_LINE_WIDTH_RANGE: params[0] = {one}; params[1] = {sixty}; break; '
                 f'case GL_MAX_TEXTURE_SIZE: params[0] = {big}; break; '
-                f'default: {{ GLfloat f_[4]; int c_, n_ = get_state(pname, f_, &c_); *params = 0; for (int i_ = 0; i_ < n_; i_++) params[i_] = ({base_t})(f_[i_]{scale}); }} }}')
+                f'default: {{ GLfloat f_[16]; int c_, n_ = get_state(pname, f_, &c_); *params = 0; for (int i_ = 0; i_ < n_; i_++) params[i_] = ({base_t})(f_[i_]{scale}); }} }}')
     if name == 'glGetBooleanv':
-        return '    { GLfloat f_[4]; int c_, n_ = get_state(pname, f_, &c_); *params = GL_FALSE; for (int i_ = 0; i_ < n_; i_++) params[i_] = f_[i_] != 0 ? GL_TRUE : GL_FALSE; }'
+        return '    { GLfloat f_[16]; int c_, n_ = get_state(pname, f_, &c_); *params = GL_FALSE; for (int i_ = 0; i_ < n_; i_++) params[i_] = f_[i_] != 0 ? GL_TRUE : GL_FALSE; }'
     if name == 'glCheckFramebufferStatusOES':
         return '    return GL_FRAMEBUFFER_COMPLETE_OES;'
     if name in ('glIsTexture', 'glIsBuffer', 'glIsFramebufferOES', 'glIsRenderbufferOES'):
@@ -344,7 +387,7 @@ def local_body(name, ret, ps):
         conv = {'glGetTexEnvfv': 'f_[i_]',
                 'glGetTexEnviv': '(pname == GL_TEXTURE_ENV_COLOR ? color_int(f_[i_]) : (GLint)f_[i_])'}.get(
             name, '(pname == GL_TEXTURE_ENV_COLOR || pname == GL_RGB_SCALE || pname == GL_ALPHA_SCALE ? (GLfixed)(f_[i_] * 65536.0f) : (GLfixed)f_[i_])')
-        return f'    {{ GLfloat f_[4]; int n_ = get_env(pname, f_); if (params) *params = 0; for (int i_ = 0; params && i_ < n_; i_++) params[i_] = {conv}; }}'
+        return f'    {{ GLfloat f_[16]; int n_ = get_env(pname, f_); if (params) *params = 0; for (int i_ = 0; params && i_ < n_; i_++) params[i_] = {conv}; }}'
     if name == 'glReadPixels':
         return '    read_pixels(x, y, width, height, format, type, pixels);'
     if name == 'glQueryMatrixxOES':
@@ -432,6 +475,13 @@ def gen_server(protos):
         if name in ('glDrawArrays', 'glDrawElements'):
             print('    apply_arrays();')
         # Uploads: checked against what arrived, BGRA swizzled where the driver lacks it.
+        # Formats and wraps the TouchPad's driver took (gl_server.c, tex_format).
+        if name == 'glTexImage2D':
+            print('    tex_format(&internalformat, format);')
+        if name in ('glTexParameteri', 'glTexParameterx'):
+            print('    param = tex_wrap(pname, (GLint)param);')
+        if name == 'glTexParameterf':
+            print('    param = (GLfloat)tex_wrap(pname, (GLint)param);')
         if name == 'glTexImage2D':
             print('    if (pixels_p) { pixels_p = upload("glTexImage2D", width, height, &internalformat, &format, type, pixels_p); if (pixels_p == (const void *)-1) break; }')
         if name == 'glTexSubImage2D':
@@ -443,6 +493,18 @@ def gen_server(protos):
             print('    if (compressed_upload(1, target, level, xoffset, yoffset, format, width, height, data_p)) break;')
         if name == 'glPixelStorei':
             print('    if (pname == 0x0CF5) unpack_alignment = param;')
+        # Light colors clamped to 0-1, as the TouchPad's Adreno took them. The spec leaves them
+        # unclamped, so Mesa lit Modern Combat's characters and gun pure white: it sets GL_DIFFUSE
+        # and GL_SPECULAR to about 100 (2026-11-28, Slate). Ambient, diffuse and specular only.
+        if name in ('glLightfv', 'glLightxv'):
+            one = '1.0f' if name == 'glLightfv' else '0x10000'
+            elem = 'GLfloat' if name == 'glLightfv' else 'GLfixed'
+            print(f'    {elem} clamped_[4];')
+            print('    if (params_p && pname >= 0x1200 && pname <= 0x1202) {')
+            print(f'        memcpy(clamped_, params_p, sizeof clamped_);')
+            print(f'        for (int i_ = 0; i_ < 4; i_++) clamped_[i_] = clamped_[i_] < 0 ? 0 : clamped_[i_] > {one} ? {one} : clamped_[i_];')
+            print(f'        params_p = clamped_;')
+            print('    }')
         call = f'{call_name}({", ".join(args)})'
         print(f'    {call};' if ret == 'void' else f'    (void){call};')
         print('    break;\n}')

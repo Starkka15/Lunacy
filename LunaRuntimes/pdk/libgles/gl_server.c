@@ -191,6 +191,14 @@ static void take_array(struct reader *r, int attrib)
 		if (!grow(&a->data, &a->cap, len)) { r->p += padded; return; }
 		memcpy(a->data, r->p, len);
 		a->size = (GLint)size; a->stride = (GLsizei)stride; a->type = type; a->normalized = (GLboolean)normalized; a->fresh = 1; a->buffer = 0; a->first = first;
+		if (cur && cur->dump) {
+			char line[200]; int n = snprintf(line, sizeof line, "array %u size %u type %x first %u:", s, size, type, first);
+			for (uint32_t i = 0; i < 8 && n < (int)sizeof line - 16; i++) {
+				if (type == GL_FLOAT && (i + 1) * 4 <= len) { float f; memcpy(&f, r->p + i * 4, 4); n += snprintf(line + n, sizeof line - n, " %.3f", f); }
+				else if (type != GL_FLOAT && i < len) n += snprintf(line + n, sizeof line - n, " %02x", r->p[i]);
+			}
+			LOGI("pdk gl dump:      %s", line);
+		}
 	}
 	r->p += padded;
 }
@@ -281,6 +289,28 @@ static size_t upload_bytes(GLsizei w, GLsizei h, GLenum format, GLenum type)
  * (GL_EXT_texture_format_BGRA8888, which the TouchPad's GPU had) is swizzled to RGBA on a
  * device whose GLES 1.1 hasn't it. Returns the pixels to use, or NULL to skip.
  */
+/*
+ * What the TouchPad's driver let through and GLES (Mesa) refuses:
+ * - glTexImage2D whose internalformat isn't its format. Warzone 2100's port uploads its menu
+ *   backdrop as GL_RGBA from GL_RGB pixels; Mesa refused it (GL_INVALID_OPERATION), left the
+ *   texture undefined and drew it black (2026-11-29, Slate). The pixels' format is used, as the
+ *   Adreno did; legacy component counts (1-4) the same way.
+ * - GL_CLAMP (desktop GL) for a wrap mode, which the same port sets: GL_CLAMP_TO_EDGE.
+ */
+static int base_format(GLint f)
+{
+	return f == GL_ALPHA || f == GL_LUMINANCE || f == GL_LUMINANCE_ALPHA || f == GL_RGB || f == GL_RGBA || f == 0x80E1;
+}
+static void tex_format(GLint *internalformat, GLenum format)
+{
+	GLint i = *internalformat;
+	if ((base_format(i) || (i >= 1 && i <= 4)) && base_format((GLint)format) && i != (GLint)format) *internalformat = (GLint)format;
+}
+static GLint tex_wrap(GLenum pname, GLint param)
+{
+	return (pname == GL_TEXTURE_WRAP_S || pname == GL_TEXTURE_WRAP_T) && param == 0x2900 ? GL_CLAMP_TO_EDGE : param;
+}
+
 static __thread uint8_t *swizzled; static __thread size_t swizzled_cap;
 static const void *upload(const char *name, GLsizei w, GLsizei h, GLint *internalformat, GLenum *format, GLenum type, const void *pixels)
 {
@@ -1018,6 +1048,16 @@ static void replay(struct ctx *c, const uint8_t *data, size_t len)
 			glReadPixels(vp[0] + vp[2] / 2, vp[1] + vp[3] / 2, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, px);
 			glReadPixels(vp[0] + vp[2] / 4, vp[1] + vp[3] * 3 / 4, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, q);
 			LOGI("pdk gl dump:   -> middle %02x%02x%02x%02x, upper left %02x%02x%02x%02x", px[0], px[1], px[2], px[3], q[0], q[1], q[2], q[3]);
+#if GLES_VERSION != 2
+			/* The state the draw met, for a draw that came out wrong. */
+			GLfloat col[4] = { 0 }; GLint env = 0, df = 0, bs = 0, bd = 0;
+			glGetFloatv(GL_CURRENT_COLOR, col); glGetTexEnviv(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, &env);
+			glGetIntegerv(GL_DEPTH_FUNC, &df); glGetIntegerv(GL_BLEND_SRC, &bs); glGetIntegerv(GL_BLEND_DST, &bd);
+			LOGI("pdk gl dump:      light %d blend %d (%x %x) depth %d (%x) cull %d fog %d alpha %d tex %d env %x color %.2f %.2f %.2f %.2f arrays v%d c%d n%d t%d",
+				glIsEnabled(GL_LIGHTING), glIsEnabled(GL_BLEND), bs, bd, glIsEnabled(GL_DEPTH_TEST), df, glIsEnabled(GL_CULL_FACE),
+				glIsEnabled(GL_FOG), glIsEnabled(GL_ALPHA_TEST), glIsEnabled(GL_TEXTURE_2D), env, col[0], col[1], col[2], col[3],
+				glIsEnabled(GL_VERTEX_ARRAY), glIsEnabled(GL_COLOR_ARRAY), glIsEnabled(GL_NORMAL_ARRAY), glIsEnabled(GL_TEXTURE_COORD_ARRAY));
+#endif
 		}
 		/* The first errors, with the command that made them: checked closely at first, then now
 		   and then, so an error after the first 200 frames is named with the command it was

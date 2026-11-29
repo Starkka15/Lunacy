@@ -94,6 +94,57 @@ static GLboolean array_enabled_cap(GLenum cap)
 static int server_unit;
 static GLuint bound_texture[UNITS], bound_framebuffer, bound_renderbuffer;
 
+/* ---- threads ----
+ * On the TouchPad a thread that loads while another draws had a context of its own, sharing
+ * the textures but not the bindings: apkenv makes one for a port's loading thread from SDL's
+ * (libegl/egl.c, eglCreateContext), and Cut the Rope HD's uploads a level's textures through
+ * it while the drawing thread draws the loading screen. Here every thread feeds the one stream
+ * to the shell's one context, so each call holds the stream's lock (the batch is one buffer),
+ * and each thread keeps its own bindings - the textures on each unit, the active unit, the
+ * buffers, the unpack alignment - put back on the shell's context when that thread sends again
+ * after another; otherwise an upload goes into whatever the other thread has bound. A new
+ * thread starts from GLES's defaults, as a new context did. Only these: a second thread
+ * loads, it doesn't draw. */
+/* By the kernel's thread id (client_transport.h, gl_tid: no __thread here). A thread past
+   the table's size takes over its last slot. */
+struct thread_state { long tid; int unit; GLuint texture[UNITS]; GLuint array_buffer, element_buffer; GLint unpack_alignment; };
+#define THREADS 16
+static struct thread_state threads[THREADS];
+static int thread_count;
+static struct thread_state *current_thread;   /* the one holding the lock */
+static long stream_owner;                     /* whose bindings the shell's context has */
+static void restore_thread(const struct thread_state *t);   /* generated, after the functions it calls */
+static void gl_enter(void)
+{
+	stream_lock();
+	if (lock_depth > 1) return;
+	long tid = gl_tid();
+	struct thread_state *t = NULL;
+	for (int i = 0; i < thread_count; i++) if (threads[i].tid == tid) { t = &threads[i]; break; }
+	if (!t) {
+		t = &threads[thread_count < THREADS ? thread_count++ : THREADS - 1];
+		memset(t, 0, sizeof *t); t->tid = tid; t->unpack_alignment = 4;
+		/* The first thread: the state so far is its. */
+		if (!stream_owner) { t->unit = server_unit; memcpy(t->texture, bound_texture, sizeof t->texture); t->array_buffer = array_buffer; t->element_buffer = element_buffer; t->unpack_alignment = unpack_alignment; }
+	}
+	current_thread = t;
+	trace_other_thread = t != &threads[0];
+	if (stream_owner && stream_owner != tid) {
+		if (tracing > 0 || texlog()) fprintf(stderr, "[gl%c] switch to thread %ld: texture %#x -> %#x\n", trace_other_thread ? 'B' : 'A', tid, bound_texture[server_unit], t->texture[t->unit]);
+		restore_thread(t);
+	}
+	stream_owner = tid;
+}
+static void gl_leave(void)
+{
+	if (lock_depth == 1) {
+		struct thread_state *t = current_thread;
+		t->unit = server_unit; memcpy(t->texture, bound_texture, sizeof t->texture);
+		t->array_buffer = array_buffer; t->element_buffer = element_buffer; t->unpack_alignment = unpack_alignment;
+	}
+	stream_unlock();
+}
+
 static const GLenum unit_caps[] = { GL_TEXTURE_2D, GL_POINT_SPRITE_OES };
 static unsigned char unit_cap_on[UNITS][2];
 #define CAPS 48
@@ -195,6 +246,78 @@ static void deleted_textures(GLsizei n, const GLuint *names)
 		for (int u = 0; u < UNITS; u++) if (bound_texture[u] == names[i]) bound_texture[u] = 0;
 }
 
+/* ---- matrices ----
+ * The modelview, projection and texture stacks, kept as the driver keeps them, for glGet's
+ * GL_*_MATRIX. Warzone 2100's port moves its vertices into eye space itself, by the
+ * GL_MODELVIEW_MATRIX it reads, and draws them in one batch; unanswered, glGetFloatv left 15
+ * of the 16 floats as they were, every vertex landed on one point, and the menu backdrop,
+ * buttons, terrain and units drew nothing (2026-11-29, Slate). Column-major, as GL's. */
+#include <math.h>
+#define STACK 32
+struct matrix_stack { GLfloat m[STACK][16]; int depth; };
+static struct matrix_stack modelview, projection, texture_matrix[UNITS];
+static GLenum matrix_mode = GL_MODELVIEW;
+static void identity(GLfloat *m) { memset(m, 0, 16 * sizeof *m); m[0] = m[5] = m[10] = m[15] = 1; }
+static struct matrix_stack *matrix_stack_of(GLenum mode)
+{
+	static int ready;
+	if (!ready) { identity(modelview.m[0]); identity(projection.m[0]); for (int u = 0; u < UNITS; u++) identity(texture_matrix[u].m[0]); ready = 1; }
+	return mode == GL_PROJECTION ? &projection : mode == GL_TEXTURE ? &texture_matrix[server_unit] : &modelview;
+}
+static GLfloat *matrix_top(void) { struct matrix_stack *s = matrix_stack_of(matrix_mode); return s->m[s->depth]; }
+static void matrix_mode_set(GLenum mode) { if (mode == GL_MODELVIEW || mode == GL_PROJECTION || mode == GL_TEXTURE) matrix_mode = mode; }
+static void matrix_load(const GLfloat *m) { if (m) memcpy(matrix_top(), m, 16 * sizeof *m); }
+static void matrix_identity(void) { identity(matrix_top()); }
+static void matrix_mult(const GLfloat *b)
+{
+	GLfloat *a = matrix_top(), r[16];
+	if (!b) return;
+	for (int c = 0; c < 4; c++)
+		for (int i = 0; i < 4; i++)
+			r[c * 4 + i] = a[i] * b[c * 4] + a[4 + i] * b[c * 4 + 1] + a[8 + i] * b[c * 4 + 2] + a[12 + i] * b[c * 4 + 3];
+	memcpy(a, r, sizeof r);
+}
+static void matrix_push(void)
+{
+	struct matrix_stack *s = matrix_stack_of(matrix_mode);
+	if (s->depth + 1 < STACK) { memcpy(s->m[s->depth + 1], s->m[s->depth], sizeof s->m[0]); s->depth++; }
+}
+static void matrix_pop(void) { struct matrix_stack *s = matrix_stack_of(matrix_mode); if (s->depth > 0) s->depth--; }
+static void matrix_translate(GLfloat x, GLfloat y, GLfloat z) { GLfloat t[16]; identity(t); t[12] = x; t[13] = y; t[14] = z; matrix_mult(t); }
+static void matrix_scale(GLfloat x, GLfloat y, GLfloat z) { GLfloat t[16]; identity(t); t[0] = x; t[5] = y; t[10] = z; matrix_mult(t); }
+static void matrix_rotate(GLfloat angle, GLfloat x, GLfloat y, GLfloat z)
+{
+	GLfloat len = sqrtf(x * x + y * y + z * z), t[16];
+	if (len == 0) return;
+	x /= len; y /= len; z /= len;
+	GLfloat c = cosf(angle * (GLfloat)M_PI / 180), s = sinf(angle * (GLfloat)M_PI / 180), k = 1 - c;
+	identity(t);
+	t[0] = x * x * k + c;     t[4] = x * y * k - z * s; t[8] = x * z * k + y * s;
+	t[1] = y * x * k + z * s; t[5] = y * y * k + c;     t[9] = y * z * k - x * s;
+	t[2] = x * z * k - y * s; t[6] = y * z * k + x * s; t[10] = z * z * k + c;
+	matrix_mult(t);
+}
+static void matrix_ortho(GLfloat l, GLfloat r, GLfloat b, GLfloat t, GLfloat n, GLfloat f)
+{
+	GLfloat m[16];
+	if (r == l || t == b || f == n) return;
+	identity(m);
+	m[0] = 2 / (r - l); m[5] = 2 / (t - b); m[10] = -2 / (f - n);
+	m[12] = -(r + l) / (r - l); m[13] = -(t + b) / (t - b); m[14] = -(f + n) / (f - n);
+	matrix_mult(m);
+}
+static void matrix_frustum(GLfloat l, GLfloat r, GLfloat b, GLfloat t, GLfloat n, GLfloat f)
+{
+	GLfloat m[16] = { 0 };
+	if (r == l || t == b || f == n) return;
+	m[0] = 2 * n / (r - l); m[5] = 2 * n / (t - b); m[8] = (r + l) / (r - l); m[9] = (t + b) / (t - b);
+	m[10] = -(f + n) / (f - n); m[11] = -1; m[14] = -2 * f * n / (f - n);
+	matrix_mult(m);
+}
+static void matrix_fixed(const GLfixed *x, GLfloat *out) { for (int i = 0; i < 16; i++) out[i] = x[i] / 65536.0f; }
+static void matrix_loadx(const GLfixed *x) { GLfloat m[16]; if (x) { matrix_fixed(x, m); matrix_load(m); } }
+static void matrix_multx(const GLfixed *x) { GLfloat m[16]; if (x) { matrix_fixed(x, m); matrix_mult(m); } }
+
 /* What glGet* knows beyond the fixed answers in glGetIntegerv: n values in out, as floats,
    and whether they are colours (which glGetIntegerv scales). 0: not known. */
 static int get_state(GLenum pname, GLfloat *out, int *is_color)
@@ -206,6 +329,14 @@ static int get_state(GLenum pname, GLfloat *out, int *is_color)
 	case GL_TEXTURE_BINDING_2D: out[0] = (GLfloat)bound_texture[server_unit]; return 1;
 	case GL_FRAMEBUFFER_BINDING_OES: out[0] = (GLfloat)bound_framebuffer; return 1;
 	case GL_RENDERBUFFER_BINDING_OES: out[0] = (GLfloat)bound_renderbuffer; return 1;
+	/* out holds 16 (gen_gles1.py's glGet bodies). */
+	case GL_MODELVIEW_MATRIX: { struct matrix_stack *s = matrix_stack_of(GL_MODELVIEW); memcpy(out, s->m[s->depth], 16 * sizeof *out); return 16; }
+	case GL_PROJECTION_MATRIX: { struct matrix_stack *s = matrix_stack_of(GL_PROJECTION); memcpy(out, s->m[s->depth], 16 * sizeof *out); return 16; }
+	case GL_TEXTURE_MATRIX: { struct matrix_stack *s = matrix_stack_of(GL_TEXTURE); memcpy(out, s->m[s->depth], 16 * sizeof *out); return 16; }
+	case GL_MODELVIEW_STACK_DEPTH: out[0] = (GLfloat)(matrix_stack_of(GL_MODELVIEW)->depth + 1); return 1;
+	case GL_PROJECTION_STACK_DEPTH: out[0] = (GLfloat)(matrix_stack_of(GL_PROJECTION)->depth + 1); return 1;
+	case GL_TEXTURE_STACK_DEPTH: out[0] = (GLfloat)(matrix_stack_of(GL_TEXTURE)->depth + 1); return 1;
+	case GL_MATRIX_MODE: out[0] = (GLfloat)matrix_mode; return 1;
 	}
 	struct value *v = value_of(pname);
 	if (v) { memcpy(out, v->v, sizeof v->v); *is_color = v->is_color; return v->n; }

@@ -377,6 +377,8 @@ class PdkWindow(
     private fun startAccel() {
         if (accelListener != null) return
         val sm = sensors ?: return
+        // No accelerometer: nothing is sent, and the game keeps SDL_lunacyjoystick.c's reading
+        // of a device lying flat and still.
         val sensor = sm.getDefaultSensor(android.hardware.Sensor.TYPE_ACCELEROMETER) ?: return
         val l = object : android.hardware.SensorEventListener {
             override fun onSensorChanged(e: android.hardware.SensorEvent) {

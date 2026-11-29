@@ -289,6 +289,44 @@ static int meminfo_fd(void)
 	return fd;
 }
 
+/* The same scale for the other ways to ask: sysinfo, and sysconf's page counts (glibc answers
+   them from sysinfo inside itself, past this file). Unity's SystemInfo.systemMemorySize is
+   pages times page size in a 32-bit int, so the Slate's 4 GB came out -268 MB (RoboCop's
+   quality settings, 2026-11-29); the TouchPad's said 918. */
+#include <sys/sysinfo.h>
+static double memory_scale(void)
+{
+	REAL(sysinfo);
+	struct sysinfo si;
+	if (real_sysinfo(&si) != 0) return 1;
+	double total_kb = (double)si.totalram * (si.mem_unit ? si.mem_unit : 1) / 1024;
+	return total_kb > TOUCHPAD_MEMTOTAL_KB ? TOUCHPAD_MEMTOTAL_KB / total_kb : 1;
+}
+
+int sysinfo(struct sysinfo *si)
+{
+	REAL(sysinfo);
+	int r = real_sysinfo(si);
+	double f = r == 0 ? memory_scale() : 1;
+	if (f < 1) {
+		si->totalram = (unsigned long)(si->totalram * f); si->freeram = (unsigned long)(si->freeram * f);
+		si->sharedram = (unsigned long)(si->sharedram * f); si->bufferram = (unsigned long)(si->bufferram * f);
+		si->totalswap = (unsigned long)(si->totalswap * f); si->freeswap = (unsigned long)(si->freeswap * f);
+	}
+	return r;
+}
+
+long sysconf(int name)
+{
+	REAL(sysconf);
+	long r = real_sysconf(name);
+	if (r > 0 && (name == _SC_PHYS_PAGES || name == _SC_AVPHYS_PAGES)) {
+		double f = memory_scale();
+		if (f < 1) r = (long)(r * f);
+	}
+	return r;
+}
+
 /*
  * File modes, which /media/internal and /media/cryptofs didn't have: every file there reads
  * rwxrwxrwx on a TouchPad, whatever it was created with. NesEm HD makes its settings with
@@ -440,6 +478,42 @@ int __lxstat(int v, const char *path, struct stat *st) { REAL(__lxstat); MAPPED(
 int __xstat64(int v, const char *path, struct stat64 *st) { REAL(__xstat64); MAPPED(path); return real___xstat64(v, mp_, st); }
 int __lxstat64(int v, const char *path, struct stat64 *st) { REAL(__lxstat64); MAPPED(path); return real___lxstat64(v, mp_, st); }
 
+/*
+ * stat by system call: apkenv's bionic stat, lstat and fstatat are syscall(195/196/327) with
+ * bionic's path, so a webOS path never met the stat above and was left to qemu's -L prefix,
+ * which answers each path once and keeps that answer for the run. A file made after its first
+ * lookup stayed missing: Unity's cache wrote each asset bundle, found its __info gone and
+ * gave up ("Dynamic content not found", RoboCop on the Slate, 2026-11-29; the next run found
+ * the bundles the last one had made). The path is mapped here as for the calls above.
+ */
+long syscall(long number, ...)
+{
+	REAL(syscall);
+	va_list ap;
+	long a[6];
+	va_start(ap, number);
+	for (int i = 0; i < 6; i++) a[i] = va_arg(ap, long);
+	va_end(ap);
+	char buf[PATH_MAX];
+	switch (number) {
+#ifdef SYS_stat64
+	case SYS_stat64: case SYS_lstat64:
+		a[0] = (long)map((const char *)a[0], buf);
+		break;
+#endif
+#ifdef SYS_fstatat64
+	case SYS_fstatat64: {
+		const char *p = (const char *)a[1];
+		if (p && ((int)a[0] == AT_FDCWD || p[0] == '/')) a[1] = (long)map(p, buf);
+		break;
+	}
+#endif
+	default:
+		break;
+	}
+	return real_syscall(number, a[0], a[1], a[2], a[3], a[4], a[5]);
+}
+
 /* These go through the *at calls: glibc makes ARM's legacy calls for them (chmod 15, rmdir
    40...), which Android's app seccomp policy refuses, and the TouchPad's file cache could make
    no file. The *at forms are the calls bionic itself uses. */
@@ -452,7 +526,7 @@ int access(const char *path, int how) { MAPPED(path); return faccessat(AT_FDCWD,
  * hasn't got (that one is already listed). A few listings at once; more are left as they are.
  */
 #define MEDIA_LISTINGS 8
-static struct { DIR *dir; const char *next; struct dirent ent; struct dirent64 ent64; } listings[MEDIA_LISTINGS];
+static struct { DIR *dir; const char *next; struct dirent64 ent64; } listings[MEDIA_LISTINGS];
 static pthread_mutex_t listings_lock = PTHREAD_MUTEX_INITIALIZER;
 
 static int is_media_internal(const char *path)
@@ -518,19 +592,69 @@ DIR *opendir(const char *path)
 	return d;
 }
 
+/*
+ * readdir, readdir_r and scandir are served from readdir64. glibc's 32-bit forms fail with
+ * EOVERFLOW when an entry's position doesn't fit 32 bits, and ext4 gives every folder that uses
+ * its hash index (every one-block folder, too) 64-bit hash positions. A TouchPad's kernel gives
+ * a 32-bit process 32-bit hashes; qemu runs the game as a 64-bit process, so it gets the 64-bit
+ * ones. On an installed WebDroid x86 (ext4 /data), apkenv found no .apk in its android/ folder
+ * and fell back to its default (RoboCop, 2026-11-28 on the Slate). Each folder's entry lives in
+ * a buffer of its own until closedir, as glibc's does.
+ */
+static struct dirent_buf { DIR *dir; struct dirent ent; struct dirent_buf *next; } *dirent_bufs;
+static pthread_mutex_t dirent_bufs_lock = PTHREAD_MUTEX_INITIALIZER;
+
+static struct dirent *dirent_buf_of(DIR *d)
+{
+	struct dirent_buf *b;
+	pthread_mutex_lock(&dirent_bufs_lock);
+	for (b = dirent_bufs; b && b->dir != d; b = b->next) ;
+	if (!b && (b = calloc(1, sizeof *b))) { b->dir = d; b->next = dirent_bufs; dirent_bufs = b; }
+	pthread_mutex_unlock(&dirent_bufs_lock);
+	return b ? &b->ent : NULL;
+}
+
+static void dirent_buf_free(DIR *d)
+{
+	pthread_mutex_lock(&dirent_bufs_lock);
+	for (struct dirent_buf **p = &dirent_bufs; *p; p = &(*p)->next)
+		if ((*p)->dir == d) { struct dirent_buf *b = *p; *p = b->next; free(b); break; }
+	pthread_mutex_unlock(&dirent_bufs_lock);
+}
+
+/* An entry from readdir64 in 32-bit form. The position is only a cookie (telldir's), so it is
+   cut to 32 bits; ext4's inode numbers fit 32 bits. */
+static void dirent_from64(struct dirent *out, const struct dirent64 *in)
+{
+	out->d_ino = (__typeof__(out->d_ino))in->d_ino;
+	out->d_off = (__typeof__(out->d_off))in->d_off;
+	out->d_reclen = sizeof *out;
+	out->d_type = in->d_type;
+	strncpy(out->d_name, in->d_name, sizeof out->d_name - 1);
+	out->d_name[sizeof out->d_name - 1] = 0;
+}
+
 struct dirent *readdir(DIR *d)
 {
-	REAL(readdir);
-	int e = errno;
-	struct dirent *r = real_readdir(d);
-	char name[NAME_MAX + 1];
-	if (r || errno != e || !next_mapped(d, name)) return r;
-	pthread_mutex_lock(&listings_lock);
-	int i = listing_slot(d);
-	struct dirent *ent = i >= 0 ? &listings[i].ent : NULL;
-	if (ent) { memset(ent, 0, sizeof *ent); ent->d_ino = 1; ent->d_type = DT_DIR; ent->d_reclen = sizeof *ent; strcpy(ent->d_name, name); }
-	pthread_mutex_unlock(&listings_lock);
+	struct dirent64 *r = readdir64(d);  /* this file's, so /media/internal's mapped folders come too */
+	if (!r) return NULL;
+	struct dirent *ent = dirent_buf_of(d);
+	if (!ent) { errno = ENOMEM; return NULL; }
+	dirent_from64(ent, r);
 	return ent;
+}
+
+int readdir_r(DIR *d, struct dirent *entry, struct dirent **result)
+{
+	int e = errno;
+	errno = 0;
+	struct dirent64 *r = readdir64(d);
+	int err = errno;
+	errno = e;
+	if (!r) { *result = NULL; return err; }
+	dirent_from64(entry, r);
+	*result = entry;
+	return 0;
 }
 
 struct dirent64 *readdir64(DIR *d)
@@ -546,6 +670,55 @@ struct dirent64 *readdir64(DIR *d)
 	if (ent) { memset(ent, 0, sizeof *ent); ent->d_ino = 1; ent->d_type = DT_DIR; ent->d_reclen = sizeof *ent; strcpy(ent->d_name, name); }
 	pthread_mutex_unlock(&listings_lock);
 	return ent;
+}
+
+/*
+ * The end of a folder, as a 32-bit process's. Seeking to the end of a folder that uses ext4's
+ * hash index lands on the last hash: a TouchPad's kernel gave a 32-bit process 0x7fffffff,
+ * qemu's 64-bit process gets 0x7fffffffffffffff, which glibc's 32-bit lseek, ftell, ftello and
+ * fgetpos can't return (EOVERFLOW, -1). Unity sizes a file by seeking to its end: RoboCop opens
+ * /media/internal/.apkenv/robocop.apk - apkenv's data folder for it - as a zip, took -1 for its
+ * size and cleared 4 GB (memset, signal 11; 2026-11-29 on the Slate). With the TouchPad's
+ * answer it reads nothing there and goes on, as it did on the TouchPad. Only for a folder
+ * whose position is past 32 bits; errno is left alone (apkenv's bionic threads hold bionic's
+ * thread register, so glibc's errno isn't theirs to read).
+ */
+static int folder_past_32(int fd)
+{
+	struct stat64 st;
+	if (fd < 0 || fstat64(fd, &st) != 0 || !S_ISDIR(st.st_mode)) return 0;
+	return lseek64(fd, 0, SEEK_CUR) > 0x7fffffffLL;
+}
+
+off_t lseek(int fd, off_t offset, int whence)
+{
+	REAL(lseek);
+	off_t r = real_lseek(fd, offset, whence);
+	return r == -1 && folder_past_32(fd) ? 0x7fffffff : r;
+}
+
+long ftell(FILE *f)
+{
+	REAL(ftell);
+	long r = real_ftell(f);
+	return r == -1 && folder_past_32(fileno(f)) ? 0x7fffffff : r;
+}
+
+off_t ftello(FILE *f)
+{
+	REAL(ftello);
+	off_t r = real_ftello(f);
+	return r == -1 && folder_past_32(fileno(f)) ? 0x7fffffff : r;
+}
+
+int fgetpos(FILE *f, fpos_t *pos)
+{
+	REAL(fgetpos);
+	int r = real_fgetpos(f, pos);
+	if (r == 0 || !folder_past_32(fileno(f))) return r;
+	memset(pos, 0, sizeof *pos);
+	pos->__pos = 0x7fffffff;
+	return 0;
 }
 
 void rewinddir(DIR *d)
@@ -565,6 +738,7 @@ int closedir(DIR *d)
 	int i = listing_slot(d);
 	if (i >= 0) listings[i].dir = NULL;
 	pthread_mutex_unlock(&listings_lock);
+	dirent_buf_free(d);
 	return real_closedir(d);
 }
 
@@ -637,11 +811,33 @@ char *realpath(const char *path, char *resolved)
 	} \
 	if (n > 0 && compare && root_) qsort(*list, n, sizeof **list, (int (*)(const void *, const void *))compare); \
 	return n
+/* scandir's 32-bit form fails on ext4 as readdir's does (see readdir), so it is made here from
+   this file's opendir and readdir, which bring /media/internal's mapped folders along. */
 int scandir(const char *dir, struct dirent ***list, int (*filter)(const struct dirent *), int (*compare)(const struct dirent **, const struct dirent **))
 {
-	REAL(scandir); MAPPED(dir);
-	int n = real_scandir(mp_, list, filter, compare);
-	SCAN_MAPPED(struct dirent);
+	DIR *d = opendir(dir);
+	if (!d) return -1;
+	struct dirent **out = NULL, *e;
+	int n = 0, cap = 0;
+	errno = 0;
+	while ((e = readdir(d))) {
+		if (filter && !filter(e)) continue;
+		if (n == cap) {
+			struct dirent **more = realloc(out, (cap = cap ? cap * 2 : 16) * sizeof *more);
+			if (!more) goto fail;
+			out = more;
+		}
+		if (!(out[n] = malloc(sizeof *e))) goto fail;
+		memcpy(out[n++], e, sizeof *e);
+	}
+	if (errno) goto fail;
+	closedir(d);
+	if (n > 0 && compare) qsort(out, n, sizeof *out, (int (*)(const void *, const void *))compare);
+	*list = out;
+	return n;
+fail:
+	{ int err = errno ? errno : ENOMEM; while (n > 0) free(out[--n]); free(out); closedir(d); errno = err; }
+	return -1;
 }
 int scandir64(const char *dir, struct dirent64 ***list, int (*filter)(const struct dirent64 *), int (*compare)(const struct dirent64 **, const struct dirent64 **))
 {
