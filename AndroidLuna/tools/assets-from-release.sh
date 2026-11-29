@@ -46,6 +46,8 @@ for app in $X/assets/apps/*; do
     [ -e ../CoreApps/$id ] || { mv $app local-assets/apps/; echo "app from the release: $id"; }
 done
 rm -rf $X
+# The webOS Archive account: webOS CE's account service in place of HP's.
+sh tools/ce-palmprofile.sh
 
 # Node: nodejs-mobile 0.3.3's prebuilt libnode.so for each ABI, and the launcher that makes it
 # an executable (as fetch-assets.sh does; see there for why this release).
